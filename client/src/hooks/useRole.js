@@ -8,8 +8,11 @@ export function useRole() {
     const isAdmin = role === 'admin';
     const isTI = role === 'ti';
     const isRH = role === 'rh';
+    const isCxP = role === 'cuentas_por_pagar';
     const canManageTI = isAdmin || isTI;
     const canManageRH = isAdmin || isTI || isRH;
+    // Módulo SEVEN EV (facturación): admin, ti y cuentas por pagar.
+    const canSeeSevenEV = isAdmin || isTI || isCxP;
 
-    return { role, isAdmin, isTI, isRH, canManageTI, canManageRH };
+    return { role, isAdmin, isTI, isRH, isCxP, canManageTI, canManageRH, canSeeSevenEV };
 }

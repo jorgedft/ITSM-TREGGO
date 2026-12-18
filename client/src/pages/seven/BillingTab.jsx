@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Link2, Copy, Check, Mail, X, FileText, UserPlus, Ban, RefreshCw, Eye, Trash2 } from 'lucide-react';
-import { supabase } from '../../../services/supabase';
-import { EmptyState } from '../../../components/ui/EmptyState';
-import { regimenName, usoName } from '../../billing/satCatalogs';
+import { supabase } from '../../services/supabase';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { regimenName, usoName } from '../billing/satCatalogs';
 
 const linkUrl = (token) => `${window.location.origin}/facturacion/${token}`;
 const fDate = (d) => (d ? new Date(d).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
@@ -193,6 +193,27 @@ export default function BillingTab({ onClientsChanged }) {
   useEffect(() => { load(); }, [load]);
 
   const reqOf = (l) => (Array.isArray(l.request) ? l.request[0] : l.request) || null;
+  // Elimina el enlace, la solicitud recibida (en cascada) y la constancia PDF del almacenamiento.
+  const remove = async (l, req) => {
+    const msg = req
+      ? `¿Eliminar a "${l.client_label}"? Se borrarán sus datos recibidos y su constancia PDF. Esta acción no se puede deshacer.\n\n(Si ya lo pasaste a Clientes, ese cliente no se elimina.)`
+      : `¿Eliminar el enlace de "${l.client_label}"? Esta acción no se puede deshacer.`;
+    if (!window.confirm(msg)) return;
+    try {
+      const bucket = supabase.storage.from('billing-constancias');
+      const { data: files } = await bucket.list(l.token);
+      const paths = new Set((files || []).map((f) => `${l.token}/${f.name}`));
+      if (req?.constancia_path) paths.add(req.constancia_path);
+      if (paths.size) {
+        const { error: rmErr } = await bucket.remove([...paths]);
+        if (rmErr) throw rmErr;
+      }
+      const { error } = await supabase.from('billing_links').delete().eq('id', l.id);
+      if (error) throw error;
+      load();
+    } catch (e) { alert('No se pudo eliminar: ' + e.message); }
+  };
+
   const update = async (id, patch) => {
     const { error } = await supabase.from('billing_links').update(patch).eq('id', id);
     if (error) alert('Error: ' + error.message); else load();
@@ -233,7 +254,8 @@ export default function BillingTab({ onClientsChanged }) {
                           {req && <button onClick={() => setModal({ link: l, req })} className="btn-secondary text-xs"><Eye size={14} /> Ver datos</button>}
                           {waiting && !expired && <CopyButton text={linkUrl(l.token)} label="Copiar" />}
                           {expired && <button onClick={() => update(l.id, { expires_at: new Date(Date.now() + 14 * 86400000).toISOString() })} className="btn-secondary text-xs"><RefreshCw size={14} /> Renovar</button>}
-                          {waiting && <button onClick={() => window.confirm('¿Cancelar este enlace?') && update(l.id, { status: 'revoked' })} className="text-slate-500 hover:text-red-400" title="Cancelar enlace"><Ban size={15} /></button>}
+                          {waiting && <button onClick={() => window.confirm('¿Cancelar este enlace?') && update(l.id, { status: 'revoked' })} className="text-slate-500 hover:text-amber-400" title="Cancelar enlace"><Ban size={15} /></button>}
+                          <button onClick={() => remove(l, req)} className="text-slate-500 hover:text-red-400" title="Eliminar"><Trash2 size={15} /></button>
                         </div>
                       </td>
                     </tr>

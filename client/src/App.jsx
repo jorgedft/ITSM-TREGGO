@@ -34,6 +34,7 @@ import Administracion from './pages/admin/Administracion';
 import FormatosFacturas from './pages/admin/FormatosFacturas';
 import RegistrosTI from './pages/admin/RegistrosTI';
 import Cotizaciones from './pages/admin/Cotizaciones';
+import SevenEV from './pages/seven/SevenEV';
 import { RoleRoute } from './components/layout/RoleRoute';
 
 import FacturacionPublica from './pages/billing/FacturacionPublica';
@@ -78,6 +79,8 @@ export default function App() {
 <Route path="network" element={<RoleRoute><IpManagement /></RoleRoute>} />
 <Route path="vault" element={<RoleRoute><CredentialList /></RoleRoute>} />
 <Route path="maintenance" element={<RoleRoute><MaintenanceList /></RoleRoute>} />
+
+              <Route path="seven-ev" element={<RoleRoute roles={['cuentas_por_pagar']}><SevenEV /></RoleRoute>} />
 
               <Route path="admin" element={<RoleRoute><Administracion /></RoleRoute>} />
               <Route path="admin/formatos" element={<RoleRoute><FormatosFacturas /></RoleRoute>} />

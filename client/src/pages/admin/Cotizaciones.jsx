@@ -1,17 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
-import { FileSignature, Package, UserRound, Store, AlertTriangle, ReceiptText } from 'lucide-react';
+import { FileSignature, Package, UserRound, Store, AlertTriangle } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import QuotesTab from './cotizaciones/QuotesTab';
 import CatalogTab from './cotizaciones/CatalogTab';
 import ClientsTab from './cotizaciones/ClientsTab';
 import SettingsTab from './cotizaciones/SettingsTab';
-import BillingTab from './cotizaciones/BillingTab';
 
 const TABS = [
   { key: 'cotizaciones', label: 'Cotizaciones', icon: FileSignature },
   { key: 'catalogo', label: 'Catálogo', icon: Package },
   { key: 'clientes', label: 'Clientes', icon: UserRound },
-  { key: 'facturacion', label: 'Datos de facturación', icon: ReceiptText },
   { key: 'negocio', label: 'Mi negocio', icon: Store },
 ];
 
@@ -83,7 +81,6 @@ export default function Cotizaciones() {
           )}
           {tab === 'catalogo' && <CatalogTab catalog={catalog} onChanged={loadCatalog} />}
           {tab === 'clientes' && <ClientsTab clients={clients} onChanged={loadClients} />}
-          {tab === 'facturacion' && <BillingTab onClientsChanged={loadClients} />}
           {tab === 'negocio' && <SettingsTab settings={settings} onSaved={setSettings} />}
         </>
       )}

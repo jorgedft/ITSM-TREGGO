@@ -1,27 +1,55 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { FileText, UploadCloud, Plus, Trash2, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { UploadCloud, Plus, Trash2, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import { REGIMENES, USOS_CFDI } from './satCatalogs';
 
+// Identidad visual de SEVEN EV (sevenev.mx): verde #024B25, fondo #F3F4F1, Montserrat.
 const MAX_MB = 5;
 const EMPTY = { legal_name: '', rfc: '', fiscal_zip: '', address: '', contact_name: '', email: '', phone: '' };
 
+const FIELD = 'w-full rounded-lg border border-[#C3CBC6] bg-white px-3 py-2 text-sm text-[#0B0D0C] placeholder:text-[#5A625D]/60 focus:outline-none focus:border-[#024B25] focus:ring-2 focus:ring-[#024B25]/25';
+const LABEL = 'block text-xs font-semibold text-[#2A302D] mb-1';
+const BTN = 'inline-flex items-center justify-center gap-2 rounded-lg bg-[#024B25] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#013a1d] disabled:opacity-60';
+const BTN_O = 'inline-flex items-center gap-2 rounded-lg border border-[#024B25] px-3 py-1.5 text-sm font-semibold text-[#024B25] transition-colors hover:bg-[#024B25]/5';
+
 const MESSAGES = {
   invalid: ['Enlace no válido', 'Revisa que hayas copiado el enlace completo o pide uno nuevo.'],
-  expired: ['Este enlace venció', 'Pide a tu proveedor que te envíe un enlace nuevo.'],
-  revoked: ['Este enlace fue cancelado', 'Pide a tu proveedor que te envíe un enlace nuevo.'],
+  expired: ['Este enlace venció', 'Pide a SEVEN EV que te envíe un enlace nuevo.'],
+  revoked: ['Este enlace fue cancelado', 'Pide a SEVEN EV que te envíe un enlace nuevo.'],
   used: ['Ya recibimos tus datos', 'Este enlace ya fue utilizado. Si necesitas corregir algo, pide un enlace nuevo.'],
 };
 
-function Shell({ children }) {
+function Header() {
   return (
-    <div className="relative min-h-screen bg-slate-900 px-4 py-8 overflow-hidden">
-      <div className="absolute inset-0 -z-10 pointer-events-none">
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-sky-600/20 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl" />
+    <div className="text-center space-y-3">
+      <img src="/seven-ev-logo.png" alt="SEVEN Electric Vehicles" width="792" height="209" className="mx-auto h-14 w-auto sm:h-16" />
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-wide text-[#024B25]">SEVEN EV</h1>
+        <p className="text-sm font-semibold text-[#2A302D]">Formulario para Facturación</p>
       </div>
-      <div className="mx-auto w-full max-w-2xl">{children}</div>
+    </div>
+  );
+}
+
+function Shell({ children }) {
+  useEffect(() => {
+    const prevTitle = document.title;
+    document.title = 'SEVEN EV — Formulario para Facturación';
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap';
+    document.head.appendChild(link);
+    return () => { document.title = prevTitle; link.remove(); };
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-[#F3F4F1] px-4 py-8 text-[#0B0D0C]" style={{ fontFamily: "Montserrat, system-ui, sans-serif" }}>
+      <div className="mx-auto w-full max-w-2xl space-y-6">
+        <Header />
+        {children}
+        <p className="text-center text-[11px] text-[#5A625D]">© SEVEN Electric Vehicles</p>
+      </div>
     </div>
   );
 }
@@ -29,10 +57,10 @@ function Shell({ children }) {
 function Notice({ icon: Icon, tone, title, text }) {
   return (
     <Shell>
-      <div className="rounded-2xl border border-white/10 bg-slate-800/60 p-8 text-center space-y-3">
+      <div className="rounded-2xl border border-[#DDE2DE] bg-white p-8 text-center space-y-3 shadow-sm">
         <Icon size={40} className={`mx-auto ${tone}`} />
-        <h1 className="text-xl font-bold text-slate-100">{title}</h1>
-        <p className="text-sm text-slate-400">{text}</p>
+        <h2 className="text-lg font-bold text-[#0B0D0C]">{title}</h2>
+        <p className="text-sm text-[#5A625D]">{text}</p>
       </div>
     </Shell>
   );
@@ -69,7 +97,7 @@ export default function FacturacionPublica() {
     if (!f) return;
     if (f.size > MAX_MB * 1024 * 1024) return setError(`El archivo pesa más de ${MAX_MB} MB.`);
     const head = new TextDecoder().decode(await f.slice(0, 5).arrayBuffer());
-    if (!head.startsWith('%PDF')) return setError('El archivo debe ser un PDF (tu Constancia de Situación Fiscal).');
+    if (!head.startsWith('%PDF')) return setError('Solo se acepta formato PDF: adjunta tu Constancia de Situación Fiscal en PDF.');
     setFile(f);
   };
 
@@ -77,7 +105,7 @@ export default function FacturacionPublica() {
     e.preventDefault();
     setError('');
     if (regimes.some((r) => !r.code)) return setError('Elige el régimen fiscal en cada opción o quita las filas vacías.');
-    if (!file) return setError('Adjunta tu Constancia de Situación Fiscal en PDF.');
+    if (!file) return setError('Adjunta tu Constancia de Situación Fiscal en formato PDF.');
     if (!consent) return setError('Debes aceptar el aviso de privacidad.');
     setSending(true);
     try {
@@ -103,109 +131,107 @@ export default function FacturacionPublica() {
   };
 
   if (!link) {
-    return <Shell><p className="text-center text-slate-400 mt-20">Cargando…</p></Shell>;
+    return <Shell><p className="text-center text-[#5A625D]">Cargando…</p></Shell>;
   }
   if (done) {
-    return <Notice icon={CheckCircle2} tone="text-emerald-400" title="¡Gracias! Recibimos tus datos"
+    return <Notice icon={CheckCircle2} tone="text-[#3FB872]" title="¡Gracias! Recibimos tus datos"
       text="Con esta información prepararemos tu factura. Puedes cerrar esta página." />;
   }
   if (link.status !== 'ok') {
     const [title, text] = MESSAGES[link.status] || MESSAGES.invalid;
-    return <Notice icon={AlertTriangle} tone="text-amber-400" title={title} text={text} />;
+    return <Notice icon={AlertTriangle} tone="text-[#B42318]" title={title} text={text} />;
   }
 
   const taken = regimes.map((r) => r.code);
+  const legend = 'text-sm font-bold text-[#024B25] mb-2 pb-1 border-b border-[#DDE2DE] w-full';
 
   return (
     <Shell>
-      <form onSubmit={submit} className="rounded-2xl border border-white/10 bg-slate-800/60 p-6 sm:p-8 space-y-6">
-        <div className="space-y-1">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-sky-600 rounded-xl mb-2"><FileText className="text-white" size={24} /></div>
-          <h1 className="text-xl font-bold text-slate-100">Datos para facturación</h1>
-          <p className="text-sm text-slate-400">
-            {link.client_label ? <>Hola, <b className="text-slate-200">{link.client_label}</b>. </> : null}
-            Llena tus datos fiscales y adjunta tu Constancia de Situación Fiscal para que podamos emitir tu factura.
-          </p>
-        </div>
+      <form onSubmit={submit} className="rounded-2xl border border-[#DDE2DE] bg-white p-6 sm:p-8 space-y-7 shadow-sm">
+        <p className="text-sm text-[#5A625D]">
+          {link.client_label ? <>Hola, <b className="text-[#0B0D0C]">{link.client_label}</b>. </> : null}
+          Llena tus datos fiscales y adjunta tu Constancia de Situación Fiscal para que podamos emitir tu factura.
+        </p>
 
         <fieldset className="space-y-4">
-          <legend className="text-sm font-bold text-slate-200 mb-1">Datos fiscales</legend>
-          <div><label className="label">Nombre o razón social * <span className="text-slate-500 font-normal">(tal como aparece en tu constancia)</span></label>
-            <input required maxLength={200} className="input-field" value={form.legal_name} onChange={set('legal_name')} /></div>
+          <legend className={legend}>Datos fiscales</legend>
+          <div><label className={LABEL}>Nombre o razón social * <span className="font-normal text-[#5A625D]">(tal como aparece en tu constancia)</span></label>
+            <input required maxLength={200} className={FIELD} value={form.legal_name} onChange={set('legal_name')} /></div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><label className="label">RFC *</label>
-              <input required maxLength={13} className="input-field uppercase" value={form.rfc} onChange={set('rfc')} /></div>
-            <div><label className="label">Código postal fiscal *</label>
-              <input required inputMode="numeric" maxLength={5} pattern="[0-9]{5}" className="input-field" value={form.fiscal_zip} onChange={set('fiscal_zip')} /></div>
+            <div><label className={LABEL}>RFC *</label>
+              <input required maxLength={13} className={`${FIELD} uppercase`} value={form.rfc} onChange={set('rfc')} /></div>
+            <div><label className={LABEL}>Código postal fiscal *</label>
+              <input required inputMode="numeric" maxLength={5} pattern="[0-9]{5}" className={FIELD} value={form.fiscal_zip} onChange={set('fiscal_zip')} /></div>
           </div>
-          <div><label className="label">Domicilio fiscal * <span className="text-slate-500 font-normal">(calle, número, colonia, municipio, estado)</span></label>
-            <textarea required rows={2} maxLength={300} className="input-field" value={form.address} onChange={set('address')} /></div>
+          <div><label className={LABEL}>Domicilio fiscal * <span className="font-normal text-[#5A625D]">(calle, número, colonia, municipio, estado)</span></label>
+            <textarea required rows={2} maxLength={300} className={FIELD} value={form.address} onChange={set('address')} /></div>
         </fieldset>
 
         <fieldset className="space-y-3">
-          <legend className="text-sm font-bold text-slate-200 mb-1">Régimen fiscal con el que quieres que te facturemos</legend>
-          <p className="text-xs text-slate-500">Puedes indicar hasta 3 opciones, de la más a la menos preferida. Tu régimen aparece en tu constancia.</p>
+          <legend className={legend}>Régimen fiscal con el que quieres que te facturemos</legend>
+          <p className="text-xs text-[#5A625D]">Puedes indicar hasta 3 opciones, de la más a la menos preferida. Tu régimen aparece en tu constancia.</p>
           {regimes.map((r, i) => (
-            <div key={i} className="rounded-xl border border-white/10 bg-slate-900/50 p-3 space-y-3">
+            <div key={i} className="rounded-xl border border-[#DDE2DE] bg-[#F3F4F1] p-3 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-sky-400">Opción {i + 1}{i === 0 ? ' (preferida)' : ''}</span>
+                <span className="text-xs font-bold text-[#024B25]">Opción {i + 1}{i === 0 ? ' (preferida)' : ''}</span>
                 {regimes.length > 1 && (
-                  <button type="button" onClick={() => setRegimes((rs) => rs.filter((_, idx) => idx !== i))} className="text-slate-500 hover:text-red-400" aria-label="Quitar opción"><Trash2 size={15} /></button>
+                  <button type="button" onClick={() => setRegimes((rs) => rs.filter((_, idx) => idx !== i))} className="text-[#5A625D] hover:text-[#B42318]" aria-label="Quitar opción"><Trash2 size={15} /></button>
                 )}
               </div>
               <div className="grid grid-cols-1 gap-3">
-                <div><label className="label">Régimen fiscal *</label>
-                  <select required className="input-field" value={r.code} onChange={(e) => setReg(i, 'code', e.target.value)}>
+                <div><label className={LABEL}>Régimen fiscal *</label>
+                  <select required className={FIELD} value={r.code} onChange={(e) => setReg(i, 'code', e.target.value)}>
                     <option value="">Selecciona…</option>
                     {REGIMENES.map(([c, n]) => (<option key={c} value={c} disabled={taken.includes(c) && r.code !== c}>{c} – {n}</option>))}
                   </select></div>
-                <div><label className="label">Uso de CFDI *</label>
-                  <select required className="input-field" value={r.cfdi_use} onChange={(e) => setReg(i, 'cfdi_use', e.target.value)}>
+                <div><label className={LABEL}>Uso de CFDI *</label>
+                  <select required className={FIELD} value={r.cfdi_use} onChange={(e) => setReg(i, 'cfdi_use', e.target.value)}>
                     {USOS_CFDI.map(([c, n]) => (<option key={c} value={c}>{c} – {n}</option>))}
                   </select></div>
               </div>
             </div>
           ))}
           {regimes.length < 3 && (
-            <button type="button" onClick={() => setRegimes((rs) => [...rs, { code: '', cfdi_use: 'G03' }])} className="btn-secondary text-sm">
+            <button type="button" onClick={() => setRegimes((rs) => [...rs, { code: '', cfdi_use: 'G03' }])} className={BTN_O}>
               <Plus size={15} /> Agregar otro régimen
             </button>
           )}
         </fieldset>
 
         <fieldset className="space-y-4">
-          <legend className="text-sm font-bold text-slate-200 mb-1">Contacto</legend>
+          <legend className={legend}>Contacto</legend>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><label className="label">Nombre de contacto</label><input maxLength={120} className="input-field" value={form.contact_name} onChange={set('contact_name')} /></div>
-            <div><label className="label">Teléfono</label><input maxLength={30} className="input-field" value={form.phone} onChange={set('phone')} /></div>
+            <div><label className={LABEL}>Nombre de contacto</label><input maxLength={120} className={FIELD} value={form.contact_name} onChange={set('contact_name')} /></div>
+            <div><label className={LABEL}>Teléfono</label><input maxLength={30} className={FIELD} value={form.phone} onChange={set('phone')} /></div>
           </div>
-          <div><label className="label">Correo para enviarte la factura *</label>
-            <input required type="email" maxLength={200} className="input-field" value={form.email} onChange={set('email')} /></div>
+          <div><label className={LABEL}>Correo para enviarte la factura *</label>
+            <input required type="email" maxLength={200} className={FIELD} value={form.email} onChange={set('email')} /></div>
         </fieldset>
 
         <fieldset className="space-y-2">
-          <legend className="text-sm font-bold text-slate-200 mb-1">Constancia de Situación Fiscal (PDF) *</legend>
-          <label className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 bg-slate-900/50 p-4 cursor-pointer hover:border-sky-500/60 transition-colors">
-            <UploadCloud className="text-sky-400 shrink-0" />
+          <legend className={legend}>Constancia de Situación Fiscal (PDF) *</legend>
+          <label className="flex items-center gap-3 rounded-xl border-2 border-dashed border-[#8FC7A1] bg-[#F3F4F1] p-4 cursor-pointer transition-colors hover:border-[#024B25]">
+            <UploadCloud className="shrink-0 text-[#024B25]" />
             <div className="min-w-0 text-sm">
-              {file ? <span className="text-slate-100 break-all">{file.name} <span className="text-slate-500">({(file.size / 1024).toFixed(0)} KB)</span></span>
-                : <span className="text-slate-400">Toca para elegir tu PDF (máx. {MAX_MB} MB)</span>}
+              {file ? <span className="break-all font-medium text-[#0B0D0C]">{file.name} <span className="font-normal text-[#5A625D]">({(file.size / 1024).toFixed(0)} KB)</span></span>
+                : <span className="text-[#2A302D]">Toca para elegir tu archivo PDF</span>}
             </div>
             <input type="file" accept="application/pdf,.pdf" className="hidden" onChange={pickFile} />
           </label>
+          <p className="text-xs font-semibold text-[#024B25]">Solo se acepta formato PDF (máximo {MAX_MB} MB).</p>
         </fieldset>
 
-        <label className="flex items-start gap-2 text-xs text-slate-400 cursor-pointer">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
-          <span>Autorizo el uso de mis datos únicamente para emitir mis facturas y darles seguimiento fiscal, conforme al aviso de privacidad del emisor.</span>
+        <label className="flex items-start gap-2 text-xs text-[#5A625D] cursor-pointer">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-[#024B25]" />
+          <span>Autorizo el uso de mis datos únicamente para emitir mis facturas y darles seguimiento fiscal, conforme al aviso de privacidad de SEVEN EV.</span>
         </label>
 
-        {error && <p className="text-sm text-red-400 flex items-start gap-2"><AlertTriangle size={16} className="shrink-0 mt-0.5" /> {error}</p>}
+        {error && <p className="flex items-start gap-2 text-sm font-medium text-[#B42318]"><AlertTriangle size={16} className="mt-0.5 shrink-0" /> {error}</p>}
 
-        <button type="submit" disabled={sending} className="btn-primary w-full justify-center py-2.5 disabled:opacity-60">
+        <button type="submit" disabled={sending} className={`${BTN} w-full`}>
           {sending ? 'Enviando…' : 'Enviar mis datos'}
         </button>
-        <p className="text-[11px] text-slate-500 flex items-center gap-1.5 justify-center"><ShieldCheck size={12} /> Tus datos y tu archivo se envían cifrados y solo los ve el emisor.</p>
+        <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#5A625D]"><ShieldCheck size={12} /> Tus datos y tu archivo se envían cifrados y solo los ve SEVEN EV.</p>
       </form>
     </Shell>
   );
