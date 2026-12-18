@@ -1,11 +1,11 @@
-import { Navigate } from 'react-router-dom';
 import { useRole } from '../hooks/useRole';
+import NoAccess from '../components/ui/NoAccess';
 import Dashboard from './Dashboard';
 import DashboardRH from './DashboardRH';
 
 export default function DashboardRouter() {
-    const { isRH, isCxP } = useRole();
-    // Cuentas por pagar solo trabaja en SEVEN EV: no tiene dashboard.
-    if (isCxP) return <Navigate to="/seven-ev" replace />;
+    const { isRH, isSevenOnly } = useRole();
+    // Finanzas / Ejecutivo Ventas solo acceden a SEVEN EV.
+    if (isSevenOnly) return <NoAccess />;
     return isRH ? <DashboardRH /> : <Dashboard />;
 }

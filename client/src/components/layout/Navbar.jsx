@@ -5,6 +5,7 @@ import {
   Bell, BellRing, Search, Menu, LogOut, User, Settings, CheckCircle2,
   AlertTriangle, Ticket, Plane, X,
 } from "lucide-react";
+import { ROLE_LABELS } from "../../hooks/useRole";
 import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../services/supabase";
 import { isPushSupported, isSubscribed, subscribeToPush } from "../../lib/push";
@@ -262,7 +263,7 @@ export function Navbar({ onMenuToggle }) {
                 {profile?.full_name || "Usuario"}
               </p>
               <p className="text-slate-400 text-[10px] capitalize">
-                {profile?.role || "Técnico TI"}
+                {ROLE_LABELS[profile?.role] || profile?.role || "Técnico TI"}
               </p>
             </div>
           </button>
@@ -271,7 +272,7 @@ export function Navbar({ onMenuToggle }) {
             <div className="absolute right-0 mt-2 w-56 bg-slate-800 border border-slate-700 rounded-2xl shadow-xl py-1.5 z-50">
               <div className="px-4 py-2 border-b border-slate-700 md:hidden">
                 <p className="text-xs font-bold text-slate-100">{profile?.full_name}</p>
-                <p className="text-[10px] text-slate-400 capitalize">{profile?.role}</p>
+                <p className="text-[10px] text-slate-400">{ROLE_LABELS[profile?.role] || profile?.role}</p>
               </div>
 
               <div className="p-1">

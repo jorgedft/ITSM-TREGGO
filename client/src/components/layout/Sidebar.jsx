@@ -7,7 +7,7 @@ import {
     ChevronDown, X, ClipboardCheck, FileSignature, ReceiptText
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useRole } from '../../hooks/useRole';
+import { useRole, ROLE_LABELS } from '../../hooks/useRole';
 import logoEmpresa from '../../assets/logo.png'; // 👈 Importación directa
 
 const NAV_PANEL = [
@@ -142,33 +142,37 @@ function AccordionSection({ title, items, collapsed, blocked, defaultOpen = true
 
 // Bloque de navegación completo. `collapsed` solo tiene sentido en escritorio
 // (modo iconos); en el cajón móvil siempre se usa collapsed=false.
-function NavContent({ collapsed, canManageTI, isAdmin, isTI, isCxP, canSeeSevenEV, onNavigate }) {
+function NavContent({ collapsed, canManageTI, isAdmin, isTI, canSeeSevenEV, onNavigate }) {
     return (
         <nav className="flex-1 px-2 py-2 overflow-y-auto">
-            {!isCxP && <NavSection items={NAV_PANEL} collapsed={collapsed} onNavigate={onNavigate} />}
+            <NavSection items={NAV_PANEL} collapsed={collapsed} onNavigate={onNavigate} />
             {SHOW_RH && <AccordionSection title="Gestión de RH" items={NAV_RH} collapsed={collapsed} onNavigate={onNavigate} />}
             {canSeeSevenEV && (
                 <AccordionSection title="SEVEN EV" items={NAV_SEVEN} collapsed={collapsed} onNavigate={onNavigate} />
             )}
-            {!isCxP && (
-                <AccordionSection
-                    title="Gestión de TI"
-                    items={NAV_TI}
-                    collapsed={collapsed}
-                    blocked={!canManageTI}
-                    onNavigate={onNavigate}
-                />
-            )}
-            {(isAdmin || isTI) && (
-                <AccordionSection title="Administración" items={NAV_ADMIN} collapsed={collapsed} defaultOpen={false} onNavigate={onNavigate} />
-            )}
+            <AccordionSection
+                title="Gestión de TI"
+                items={NAV_TI}
+                collapsed={collapsed}
+                blocked={!canManageTI}
+                onNavigate={onNavigate}
+            />
+            {/* Se muestra a todos; para quien no es admin/TI queda bloqueada (candado). */}
+            <AccordionSection
+                title="Administración"
+                items={NAV_ADMIN}
+                collapsed={collapsed}
+                blocked={!(isAdmin || isTI)}
+                defaultOpen={false}
+                onNavigate={onNavigate}
+            />
         </nav>
     );
 }
 
 export function Sidebar({ collapsed, onToggle, mobileOpen = false, onMobileClose }) {
     const { profile, signOut } = useAuth();
-    const { isAdmin, isTI, isCxP, canManageTI, canSeeSevenEV } = useRole();
+    const { isAdmin, isTI, canManageTI, canSeeSevenEV } = useRole();
 
     return (
         <>
@@ -214,12 +218,12 @@ export function Sidebar({ collapsed, onToggle, mobileOpen = false, onMobileClose
 
                 {/* Nav móvil: siempre expandido dentro del cajón */}
                 <div className="flex-1 overflow-y-auto lg:hidden">
-                    <NavContent collapsed={false} canManageTI={canManageTI} isAdmin={isAdmin} isTI={isTI} isCxP={isCxP} canSeeSevenEV={canSeeSevenEV} onNavigate={onMobileClose} />
+                    <NavContent collapsed={false} canManageTI={canManageTI} isAdmin={isAdmin} isTI={isTI} canSeeSevenEV={canSeeSevenEV} onNavigate={onMobileClose} />
                 </div>
 
                 {/* Nav escritorio: respeta el modo colapsado a iconos */}
                 <div className="hidden lg:flex lg:flex-1 lg:flex-col lg:overflow-y-auto">
-                    <NavContent collapsed={collapsed} canManageTI={canManageTI} isAdmin={isAdmin} isTI={isTI} isCxP={isCxP} canSeeSevenEV={canSeeSevenEV} />
+                    <NavContent collapsed={collapsed} canManageTI={canManageTI} isAdmin={isAdmin} isTI={isTI} canSeeSevenEV={canSeeSevenEV} />
                 </div>
 
                 {/* User */}
@@ -227,7 +231,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen = false, onMobileClose
                     {profile && (
                         <div className={`px-1 pb-1 ${collapsed ? 'lg:hidden' : ''}`}>
                             <p className="text-sm font-semibold text-white truncate">{profile.full_name}</p>
-                            <p className="text-xs text-gray-400 capitalize">{String(profile.role).replace(/_/g, ' ')}</p>
+                            <p className="text-xs text-gray-400 capitalize">{ROLE_LABELS[profile.role] || profile.role}</p>
                         </div>
                     )}
                     <button onClick={signOut}

@@ -80,7 +80,7 @@ export default function App() {
 <Route path="vault" element={<RoleRoute><CredentialList /></RoleRoute>} />
 <Route path="maintenance" element={<RoleRoute><MaintenanceList /></RoleRoute>} />
 
-              <Route path="seven-ev" element={<RoleRoute roles={['cuentas_por_pagar']}><SevenEV /></RoleRoute>} />
+              <Route path="seven-ev" element={<RoleRoute roles={['finanzas', 'ejecutivo_ventas']}><SevenEV /></RoleRoute>} />
 
               <Route path="admin" element={<RoleRoute><Administracion /></RoleRoute>} />
               <Route path="admin/formatos" element={<RoleRoute><FormatosFacturas /></RoleRoute>} />
