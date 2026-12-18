@@ -30,6 +30,8 @@ const TABLE_LABELS = {
   quotes: 'Cotizaciones',
   quote_clients: 'Cotizaciones (clientes)',
   quote_catalog: 'Cotizaciones (catálogo)',
+  billing_links: 'Facturación (enlaces)',
+  billing_requests: 'Facturación (solicitudes)',
 };
 
 const ACTION_META = {

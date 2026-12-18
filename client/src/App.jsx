@@ -36,6 +36,7 @@ import RegistrosTI from './pages/admin/RegistrosTI';
 import Cotizaciones from './pages/admin/Cotizaciones';
 import { RoleRoute } from './components/layout/RoleRoute';
 
+import FacturacionPublica from './pages/billing/FacturacionPublica';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -46,6 +47,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/facturacion/:token" element={<FacturacionPublica />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>

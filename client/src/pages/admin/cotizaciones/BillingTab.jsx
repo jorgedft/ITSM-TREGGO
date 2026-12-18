@@ -1,0 +1,252 @@
+import { useState, useEffect, useCallback } from 'react';
+import { Plus, Link2, Copy, Check, Mail, X, FileText, UserPlus, Ban, RefreshCw, Eye, Trash2 } from 'lucide-react';
+import { supabase } from '../../../services/supabase';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { regimenName, usoName } from '../../billing/satCatalogs';
+
+const linkUrl = (token) => `${window.location.origin}/facturacion/${token}`;
+const fDate = (d) => (d ? new Date(d).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+
+function statusOf(l, req) {
+  if (req) {
+    if (req.status === 'convertido') return ['Cliente creado', 'bg-emerald-950 text-emerald-400 border-emerald-800'];
+    if (req.status === 'descartado') return ['Descartada', 'bg-slate-800 text-slate-400 border-slate-700'];
+    return ['Recibida', 'bg-sky-950 text-sky-400 border-sky-800'];
+  }
+  if (l.status === 'revoked') return ['Cancelado', 'bg-red-950 text-red-400 border-red-800'];
+  if (new Date(l.expires_at) < new Date()) return ['Vencido', 'bg-amber-950 text-amber-400 border-amber-800'];
+  return ['Esperando al cliente', 'bg-slate-800 text-slate-300 border-slate-700'];
+}
+
+const Modal = ({ title, onClose, children, wide }) => (
+  <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
+    <div onClick={(e) => e.stopPropagation()} className={`bg-slate-900 border border-white/10 shadow-2xl rounded-xl w-full ${wide ? 'max-w-2xl' : 'max-w-md'} max-h-[90vh] overflow-y-auto p-6 space-y-4`}>
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-bold text-slate-100">{title}</h3>
+        <button onClick={onClose} className="text-slate-500 hover:text-slate-300" aria-label="Cerrar"><X size={20} /></button>
+      </div>
+      {children}
+    </div>
+  </div>
+);
+
+function CopyButton({ text, label = 'Copiar enlace' }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <button type="button" className="btn-secondary text-sm" onClick={async () => {
+      try { await navigator.clipboard.writeText(text); setOk(true); setTimeout(() => setOk(false), 2000); } catch { window.prompt('Copia el enlace:', text); }
+    }}>{ok ? <Check size={14} /> : <Copy size={14} />} {ok ? 'Copiado' : label}</button>
+  );
+}
+
+function NewLinkModal({ onClose, onCreated }) {
+  const [form, setForm] = useState({ client_label: '', client_email: '', note: '', days: 14 });
+  const [saving, setSaving] = useState(false);
+  const [created, setCreated] = useState(null);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    const days = Math.min(90, Math.max(1, Number(form.days) || 14));
+    const { data, error } = await supabase.from('billing_links').insert([{
+      client_label: form.client_label.trim(),
+      client_email: form.client_email.trim() || null,
+      note: form.note.trim() || null,
+      expires_at: new Date(Date.now() + days * 86400000).toISOString(),
+    }]).select().single();
+    setSaving(false);
+    if (error) return alert('No se pudo crear el enlace: ' + error.message);
+    setCreated(data);
+    onCreated();
+  };
+
+  if (created) {
+    const url = linkUrl(created.token);
+    const subject = encodeURIComponent('Datos para tu factura');
+    const body = encodeURIComponent(`Hola ${created.client_label},\n\nPara preparar tu factura, llena tus datos fiscales y adjunta tu Constancia de Situación Fiscal en este enlace (válido hasta el ${fDate(created.expires_at)}):\n\n${url}\n\nGracias.`);
+    return (
+      <Modal title="Enlace listo" onClose={onClose}>
+        <p className="text-sm text-slate-400">Envíaselo a <b className="text-slate-200">{created.client_label}</b>. Solo puede usarse una vez.</p>
+        <div className="rounded-lg bg-black/40 border border-white/10 p-3 text-xs font-mono text-emerald-300 break-all select-all">{url}</div>
+        <div className="flex flex-wrap gap-2">
+          <CopyButton text={url} />
+          <a className="btn-secondary text-sm" href={`mailto:${created.client_email || ''}?subject=${subject}&body=${body}`}><Mail size={14} /> Enviar por correo</a>
+        </div>
+        <div className="flex justify-end pt-3 border-t border-white/10"><button onClick={onClose} className="btn-primary">Listo</button></div>
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal title="Nuevo enlace de facturación" onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
+        <div><label className="label">Cliente (nombre o referencia) *</label><input required autoFocus className="input-field" value={form.client_label} onChange={set('client_label')} /></div>
+        <div><label className="label">Correo del cliente (opcional)</label><input type="email" className="input-field" value={form.client_email} onChange={set('client_email')} /></div>
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className="label">Vigencia (días)</label><input type="number" min="1" max="90" className="input-field" value={form.days} onChange={set('days')} /></div>
+        </div>
+        <div><label className="label">Nota interna (opcional)</label><input className="input-field" value={form.note} onChange={set('note')} /></div>
+        <div className="flex justify-end gap-2 pt-3 border-t border-white/10">
+          <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
+          <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Creando…' : 'Crear enlace'}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function RequestModal({ link, req, onClose, onChanged, onClientsChanged }) {
+  const [busy, setBusy] = useState(false);
+
+  const openPdf = async () => {
+    const { data, error } = await supabase.storage.from('billing-constancias').createSignedUrl(req.constancia_path, 120);
+    if (error) return alert('No se pudo abrir la constancia: ' + error.message);
+    window.open(data.signedUrl, '_blank', 'noopener');
+  };
+
+  const regimesText = (req.regimes || []).map((r, i) => `${i === 0 ? 'Preferido' : `Opción ${i + 1}`}: ${regimenName(r.code)} · Uso CFDI ${usoName(r.cfdi_use)}`).join('\n');
+
+  const toClient = async () => {
+    setBusy(true);
+    try {
+      const payload = {
+        name: req.legal_name, contact_name: req.contact_name, rfc: req.rfc, email: req.email, phone: req.phone,
+        address: `${req.address}, C.P. ${req.fiscal_zip}`,
+        notes: `Datos fiscales (formulario de facturación, ${fDate(req.created_at)}):\n${regimesText}`,
+        updated_at: new Date().toISOString(),
+      };
+      const { data: existing } = await supabase.from('quote_clients').select('id, name').eq('rfc', req.rfc).maybeSingle();
+      let clientId;
+      if (existing) {
+        if (!window.confirm(`Ya existe un cliente con el RFC ${req.rfc} (${existing.name}). ¿Actualizar sus datos con esta solicitud?`)) return;
+        const { error } = await supabase.from('quote_clients').update(payload).eq('id', existing.id);
+        if (error) throw error;
+        clientId = existing.id;
+      } else {
+        const { data, error } = await supabase.from('quote_clients').insert([payload]).select('id').single();
+        if (error) throw error;
+        clientId = data.id;
+      }
+      const { error: e2 } = await supabase.from('billing_requests').update({ status: 'convertido', client_id: clientId }).eq('id', req.id);
+      if (e2) throw e2;
+      onClientsChanged?.();
+      onChanged();
+      onClose();
+    } catch (err) { alert('Error: ' + err.message); } finally { setBusy(false); }
+  };
+
+  const discard = async () => {
+    if (!window.confirm('¿Descartar esta solicitud?')) return;
+    const { error } = await supabase.from('billing_requests').update({ status: 'descartado' }).eq('id', req.id);
+    if (error) return alert('Error: ' + error.message);
+    onChanged(); onClose();
+  };
+
+  const Row = ({ k, v }) => (<div><div className="text-[11px] uppercase tracking-wide text-slate-500">{k}</div><div className="text-sm text-slate-100 break-words">{v || '—'}</div></div>);
+
+  return (
+    <Modal title={`Datos de ${link.client_label}`} onClose={onClose} wide>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Row k="Razón social" v={req.legal_name} />
+        <Row k="RFC" v={<span className="font-mono">{req.rfc}</span>} />
+        <Row k="C.P. fiscal" v={req.fiscal_zip} />
+        <Row k="Correo" v={req.email} />
+        <Row k="Contacto" v={req.contact_name} />
+        <Row k="Teléfono" v={req.phone} />
+        <div className="sm:col-span-2"><Row k="Domicilio fiscal" v={req.address} /></div>
+      </div>
+      <div>
+        <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-2">Regímenes solicitados</div>
+        <div className="space-y-2">
+          {(req.regimes || []).map((r, i) => (
+            <div key={r.code} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm">
+              <div className="text-xs font-semibold text-sky-400">{i === 0 ? 'Preferido' : `Opción ${i + 1}`}</div>
+              <div className="text-slate-100">{regimenName(r.code)}</div>
+              <div className="text-xs text-slate-400">Uso de CFDI: {usoName(r.cfdi_use)}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10">
+        <button onClick={openPdf} className="btn-secondary"><FileText size={15} /> Ver constancia (PDF)</button>
+        <span className="flex-1" />
+        {req.status === 'nuevo' && <button onClick={discard} className="btn-secondary"><Trash2 size={15} /> Descartar</button>}
+        {req.status !== 'convertido' && <button onClick={toClient} disabled={busy} className="btn-primary"><UserPlus size={15} /> {busy ? 'Guardando…' : 'Pasar a Clientes'}</button>}
+      </div>
+    </Modal>
+  );
+}
+
+export default function BillingTab({ onClientsChanged }) {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const [modal, setModal] = useState(null); // 'new' | { link, req }
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from('billing_links')
+      .select('*, request:billing_requests(*)').order('created_at', { ascending: false });
+    if (error) setErr(error.message); else { setErr(''); setRows(data || []); }
+    setLoading(false);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const reqOf = (l) => (Array.isArray(l.request) ? l.request[0] : l.request) || null;
+  const update = async (id, patch) => {
+    const { error } = await supabase.from('billing_links').update(patch).eq('id', id);
+    if (error) alert('Error: ' + error.message); else load();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-400 max-w-xl">Genera un enlace único por cliente: llena sus datos fiscales, elige hasta 3 regímenes y adjunta su constancia. Tú revisas y lo pasas a Clientes.</p>
+        <button onClick={() => setModal('new')} className="btn-primary"><Plus size={16} /> Nuevo enlace</button>
+      </div>
+
+      {err && <div className="rounded-xl border border-amber-800/60 bg-amber-950/40 p-4 text-sm text-amber-300">No se pudo cargar: <span className="font-mono text-xs">{err}</span><div className="text-xs text-amber-400/80 mt-1">Si es la primera vez, corre <span className="font-mono">supabase/017_solicitudes_facturacion.sql</span> en el SQL Editor.</div></div>}
+
+      <div className="card p-0 overflow-hidden">
+        {loading ? <p className="p-6 text-sm text-slate-500">Cargando…</p> : rows.length === 0 ? (
+          <EmptyState icon={Link2} title="Aún no hay enlaces" description="Crea un enlace y envíaselo a tu cliente para que llene sus datos de facturación." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="bg-black/20 border-b border-white/10 text-left text-xs font-semibold text-slate-400 uppercase">
+                <th className="px-4 py-3">Cliente</th><th className="px-4 py-3">Creado</th><th className="px-4 py-3">Vence</th><th className="px-4 py-3">Estado</th><th className="px-4 py-3 text-right">Acciones</th>
+              </tr></thead>
+              <tbody className="divide-y divide-white/5">
+                {rows.map((l) => {
+                  const req = reqOf(l);
+                  const [label, cls] = statusOf(l, req);
+                  const waiting = !req && l.status === 'pending';
+                  const expired = waiting && new Date(l.expires_at) < new Date();
+                  return (
+                    <tr key={l.id} className="hover:bg-white/5">
+                      <td className="px-4 py-3"><div className="font-semibold text-slate-100">{l.client_label}</div>{req && <div className="text-xs text-slate-500">{req.legal_name} · {req.rfc}</div>}</td>
+                      <td className="px-4 py-3 text-xs text-slate-400">{fDate(l.created_at)}</td>
+                      <td className="px-4 py-3 text-xs text-slate-400">{fDate(l.expires_at)}</td>
+                      <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium border ${cls}`}>{label}</span></td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-2">
+                          {req && <button onClick={() => setModal({ link: l, req })} className="btn-secondary text-xs"><Eye size={14} /> Ver datos</button>}
+                          {waiting && !expired && <CopyButton text={linkUrl(l.token)} label="Copiar" />}
+                          {expired && <button onClick={() => update(l.id, { expires_at: new Date(Date.now() + 14 * 86400000).toISOString() })} className="btn-secondary text-xs"><RefreshCw size={14} /> Renovar</button>}
+                          {waiting && <button onClick={() => window.confirm('¿Cancelar este enlace?') && update(l.id, { status: 'revoked' })} className="text-slate-500 hover:text-red-400" title="Cancelar enlace"><Ban size={15} /></button>}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {modal === 'new' && <NewLinkModal onClose={() => setModal(null)} onCreated={load} />}
+      {modal && modal !== 'new' && <RequestModal {...modal} onClose={() => setModal(null)} onChanged={load} onClientsChanged={onClientsChanged} />}
+    </div>
+  );
+}

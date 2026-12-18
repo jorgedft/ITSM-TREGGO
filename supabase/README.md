@@ -28,6 +28,8 @@ Corre los scripts **en orden** en el SQL Editor de Supabase (dashboard → SQL E
 
 16. `016_seguridad_boveda.sql` — **parche de seguridad + Bóveda cifrada**. (a) Las cuentas nuevas quedan **sin rol** (pendientes) hasta que un admin las apruebe, y un usuario ya no puede cambiarse a sí mismo el rol; (b) los módulos de TI (incluida la Bóveda) solo los lee admin/ti; (c) tickets exigen tener rol; (d) `audit_log` deja de guardar contraseñas y se redactan las ya guardadas; (e) crea `vault_config` y `vault_access_log` y un trigger que rechaza contraseñas en texto plano una vez configurada la bóveda. **Córrelo antes de desplegar la versión del frontend que trae la Bóveda cifrada** (si no, el módulo mostrará un aviso de error). Después, entra a Bóveda → "Configurar bóveda" y guarda la llave de recuperación **fuera del sistema**.
 
+17. `017_solicitudes_facturacion.sql` — **formulario público de datos de facturación**: tablas `billing_links` (enlace único por cliente, con vigencia y un solo uso) y `billing_requests` (solicitudes: razón social, RFC, CP, domicilio, hasta 3 regímenes con uso de CFDI y la constancia en PDF), bucket privado `billing-constancias` (solo PDF, 5 MB) y las funciones públicas `get_billing_link` / `submit_billing_request` (validan todo en el servidor). El cliente entra a `/facturacion/<token>` sin iniciar sesión; admin/TI lo gestiona en Cotizaciones → Datos de facturación y lo pasa a Clientes.
+
 Los scripts 7, 8, 9, 10 y 11 dependen de que ya exista `public.audit_trigger_func()` (del script 6), así que ese debe ir antes. El 11 también usa `notify_roles()` (del script 10) si está disponible.
 
 Cada script es idempotente: puedes volver a correrlo sin duplicar nada.
