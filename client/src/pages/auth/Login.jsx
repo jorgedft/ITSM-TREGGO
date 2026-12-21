@@ -15,7 +15,7 @@ export default function Login() {
         try {
             setApiError(''); setLoading(true);
             await signIn(email, password);
-            navigate('/dashboard', { replace: true });
+            navigate('/', { replace: true }); // la ruta raíz decide a dónde ir según el rol
         } catch (e) {
             setApiError(e.message || 'Credenciales inválidas');
         } finally { setLoading(false); }

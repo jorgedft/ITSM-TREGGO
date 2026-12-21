@@ -35,6 +35,7 @@ import FormatosFacturas from './pages/admin/FormatosFacturas';
 import RegistrosTI from './pages/admin/RegistrosTI';
 import Cotizaciones from './pages/admin/Cotizaciones';
 import SevenEV from './pages/seven/SevenEV';
+import { HomeRedirect } from './components/layout/HomeRedirect';
 import { RoleRoute } from './components/layout/RoleRoute';
 
 import FacturacionPublica from './pages/billing/FacturacionPublica';
@@ -52,7 +53,7 @@ export default function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
-              <Route index element={<Navigate to="/dashboard" replace />} />
+              <Route index element={<HomeRedirect />} />
               <Route path="dashboard" element={<DashboardRouter />} />
 
               <Route path="rh/colaboradores" element={<Colaboradores />} />
@@ -80,7 +81,7 @@ export default function App() {
 <Route path="vault" element={<RoleRoute><CredentialList /></RoleRoute>} />
 <Route path="maintenance" element={<RoleRoute><MaintenanceList /></RoleRoute>} />
 
-              <Route path="seven-ev" element={<RoleRoute roles={['finanzas', 'ejecutivo_ventas']}><SevenEV /></RoleRoute>} />
+              <Route path="seven-ev" element={<RoleRoute roles={['finanzas', 'ejecutivo_ventas', 'ventas']}><SevenEV /></RoleRoute>} />
 
               <Route path="admin" element={<RoleRoute><Administracion /></RoleRoute>} />
               <Route path="admin/formatos" element={<RoleRoute><FormatosFacturas /></RoleRoute>} />

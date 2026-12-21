@@ -34,6 +34,8 @@ Corre los scripts **en orden** en el SQL Editor de Supabase (dashboard → SQL E
 
 19. `019_roles_finanzas_ventas.sql` — reemplaza el rol `cuentas_por_pagar` por **`finanzas`** (las cuentas existentes se migran solas) y agrega **`ejecutivo_ventas`**. Ambos acceden solo a SEVEN EV (enlaces/solicitudes de facturación y clientes de Cotizaciones) y ven el resto del menú bloqueado. Asigna con `update public.profiles set role = 'finanzas' where email = '...';` (o `'ejecutivo_ventas'`). Finanzas recibe el aviso de nuevas solicitudes.
 
+20. `020_rol_ventas.sql` — agrega el rol **`ventas`** con el mismo acceso que `finanzas` (solo SEVEN EV y clientes de Cotizaciones). Asigna con `update public.profiles set role = 'ventas' where email = '...';`.
+
 Los scripts 7, 8, 9, 10 y 11 dependen de que ya exista `public.audit_trigger_func()` (del script 6), así que ese debe ir antes. El 11 también usa `notify_roles()` (del script 10) si está disponible.
 
 Cada script es idempotente: puedes volver a correrlo sin duplicar nada.

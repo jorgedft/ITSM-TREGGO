@@ -142,7 +142,7 @@ function AccordionSection({ title, items, collapsed, blocked, defaultOpen = true
 
 // Bloque de navegación completo. `collapsed` solo tiene sentido en escritorio
 // (modo iconos); en el cajón móvil siempre se usa collapsed=false.
-function NavContent({ collapsed, canManageTI, isAdmin, isTI, canSeeSevenEV, onNavigate }) {
+function NavContent({ collapsed, canManageTI, isAdmin, isTI, isSevenOnly, canSeeSevenEV, onNavigate }) {
     return (
         <nav className="flex-1 px-2 py-2 overflow-y-auto">
             <NavSection items={NAV_PANEL} collapsed={collapsed} onNavigate={onNavigate} />
@@ -155,6 +155,7 @@ function NavContent({ collapsed, canManageTI, isAdmin, isTI, canSeeSevenEV, onNa
                 items={NAV_TI}
                 collapsed={collapsed}
                 blocked={!canManageTI}
+                defaultOpen={!isSevenOnly}
                 onNavigate={onNavigate}
             />
             {/* Se muestra a todos; para quien no es admin/TI queda bloqueada (candado). */}
@@ -172,7 +173,7 @@ function NavContent({ collapsed, canManageTI, isAdmin, isTI, canSeeSevenEV, onNa
 
 export function Sidebar({ collapsed, onToggle, mobileOpen = false, onMobileClose }) {
     const { profile, signOut } = useAuth();
-    const { isAdmin, isTI, canManageTI, canSeeSevenEV } = useRole();
+    const { isAdmin, isTI, isSevenOnly, canManageTI, canSeeSevenEV } = useRole();
 
     return (
         <>
@@ -218,12 +219,12 @@ export function Sidebar({ collapsed, onToggle, mobileOpen = false, onMobileClose
 
                 {/* Nav móvil: siempre expandido dentro del cajón */}
                 <div className="flex-1 overflow-y-auto lg:hidden">
-                    <NavContent collapsed={false} canManageTI={canManageTI} isAdmin={isAdmin} isTI={isTI} canSeeSevenEV={canSeeSevenEV} onNavigate={onMobileClose} />
+                    <NavContent collapsed={false} canManageTI={canManageTI} isAdmin={isAdmin} isTI={isTI} isSevenOnly={isSevenOnly} canSeeSevenEV={canSeeSevenEV} onNavigate={onMobileClose} />
                 </div>
 
                 {/* Nav escritorio: respeta el modo colapsado a iconos */}
                 <div className="hidden lg:flex lg:flex-1 lg:flex-col lg:overflow-y-auto">
-                    <NavContent collapsed={collapsed} canManageTI={canManageTI} isAdmin={isAdmin} isTI={isTI} canSeeSevenEV={canSeeSevenEV} />
+                    <NavContent collapsed={collapsed} canManageTI={canManageTI} isAdmin={isAdmin} isTI={isTI} isSevenOnly={isSevenOnly} canSeeSevenEV={canSeeSevenEV} />
                 </div>
 
                 {/* User */}
