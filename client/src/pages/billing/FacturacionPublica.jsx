@@ -40,6 +40,11 @@ function Vigencia({ expiresAt }) {
   );
 }
 
+// Documentos legales publicados en sevenev.mx (se abren en pestaña nueva para no perder lo capturado).
+const AVISO_URL = 'https://sevenev.mx/aviso-de-privacidad';
+const TERMINOS_URL = 'https://sevenev.mx/terminos';
+const LEGAL_LINK = 'font-semibold text-[#024B25] underline underline-offset-2';
+
 // WhatsApp de contacto (México: 52 + 10 dígitos) con el mensaje ya escrito.
 const WHATSAPP_URL = `https://wa.me/524444818353?text=${encodeURIComponent('Tengo dudas sobre mi facturación sobre mi vehículo SEVEN EV')}`;
 
@@ -87,7 +92,14 @@ function Shell({ children }) {
       <div className="mx-auto w-full max-w-2xl space-y-6">
         <Header />
         {children}
-        <p className="text-center text-[11px] text-[#5A625D]">© SEVEN Electric Vehicles</p>
+        <footer className="space-y-1 text-center text-[11px] text-[#5A625D]">
+          <p>
+            <a href={AVISO_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#024B25]">Aviso de privacidad</a>
+            {' · '}
+            <a href={TERMINOS_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#024B25]">Términos y condiciones</a>
+          </p>
+          <p>© SEVEN Electric Vehicles</p>
+        </footer>
       </div>
     </div>
   );
@@ -265,7 +277,11 @@ export default function FacturacionPublica() {
 
         <label className="flex items-start gap-3 text-xs text-[#5A625D] cursor-pointer py-1">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#024B25]" />
-          <span>Autorizo el uso de mis datos únicamente para emitir mis facturas y darles seguimiento fiscal, conforme al aviso de privacidad de SEVEN EV.</span>
+          <span>
+            He leído el{' '}
+            <a href={AVISO_URL} target="_blank" rel="noopener noreferrer" className={LEGAL_LINK}>aviso de privacidad</a>
+            {' '}de SEVEN EV y autorizo el uso de mis datos únicamente para emitir mis facturas y darles seguimiento fiscal.
+          </span>
         </label>
 
         {error && <p className="flex items-start gap-2 text-sm font-medium text-[#B42318]"><AlertTriangle size={16} className="mt-0.5 shrink-0" /> {error}</p>}
