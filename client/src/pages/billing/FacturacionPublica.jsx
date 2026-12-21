@@ -40,6 +40,9 @@ function Vigencia({ expiresAt }) {
   );
 }
 
+// WhatsApp de contacto (México: 52 + 10 dígitos) con el mensaje ya escrito.
+const WHATSAPP_URL = `https://wa.me/524444818353?text=${encodeURIComponent('Tengo dudas sobre mi facturación sobre mi vehículo SEVEN EV')}`;
+
 // Leyenda sobre la forma de pago (PPD / PUE) de la factura.
 function LeyendaPago() {
   return (
@@ -48,6 +51,9 @@ function LeyendaPago() {
       <p>
         Si tu Carrito no ha sido liquidado al momento de solicitar la factura por default se facturará en <b>PPD</b>.
         {' '}Si deseas que tu factura sea <b>PUE</b> debe estar liquidado al momento de solicitar la misma.
+        <br />
+        Cualquier duda puede llamar o escribirnos al{' '}
+        <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap font-bold text-[#024B25] underline underline-offset-2">444 481 8353</a>.
       </p>
     </div>
   );
