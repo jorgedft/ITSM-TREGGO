@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Clock, UploadCloud, Plus, Trash2, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Clock, Info, UploadCloud, Plus, Trash2, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import { REGIMENES, USOS_CFDI } from './satCatalogs';
 
@@ -35,6 +35,19 @@ function Vigencia({ expiresAt }) {
       <p>
         <b>Este enlace tiene vigencia:</b> vence el <b>{fecha}</b> a las {hora} h ({resta}).
         {' '}Envía tus datos antes de esa fecha{soon ? '; ¡está por vencer!' : '.'}
+      </p>
+    </div>
+  );
+}
+
+// Leyenda sobre la forma de pago (PPD / PUE) de la factura.
+function LeyendaPago() {
+  return (
+    <div role="note" className="flex items-start gap-2 rounded-xl border border-[#C3CBC6] bg-[#F3F4F1] p-3 text-sm text-[#2A302D]">
+      <Info size={18} className="mt-0.5 shrink-0 text-[#024B25]" />
+      <p>
+        Si tu Carrito no ha sido liquidado al momento de solicitar la factura por default se facturará en <b>PPD</b>.
+        {' '}Si deseas que tu factura sea <b>PUE</b> debe estar liquidado al momento de solicitar la misma.
       </p>
     </div>
   );
@@ -169,6 +182,7 @@ export default function FacturacionPublica() {
     <Shell>
       <form onSubmit={submit} className="rounded-2xl border border-[#DDE2DE] bg-white p-4 sm:p-8 space-y-6 sm:space-y-7 shadow-sm">
         <Vigencia expiresAt={link.expires_at} />
+        <LeyendaPago />
 
         <p className="text-sm text-[#5A625D]">
           {link.client_label ? <>Hola, <b className="text-[#0B0D0C]">{link.client_label}</b>. </> : null}
