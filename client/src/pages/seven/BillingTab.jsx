@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Plus, Link2, Copy, Check, Mail, X, FileText, UserPlus, Ban, RefreshCw, Eye, Trash2 } from 'lucide-react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Plus, Search, Link2, Copy, Check, Mail, X, FileText, UserPlus, Ban, RefreshCw, Eye, Trash2 } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { regimenName, usoName } from '../billing/satCatalogs';
@@ -183,6 +183,10 @@ export default function BillingTab({ onClientsChanged }) {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [modal, setModal] = useState(null); // 'new' | { link, req }
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('billing_links')
@@ -193,6 +197,29 @@ export default function BillingTab({ onClientsChanged }) {
   useEffect(() => { load(); }, [load]);
 
   const reqOf = (l) => (Array.isArray(l.request) ? l.request[0] : l.request) || null;
+
+  const STATUS_OPTIONS = ['Esperando al cliente', 'Recibida', 'Vencido', 'Cancelado', 'Cliente creado', 'Descartada'];
+
+  // Filtros: nombre del cliente, fecha de creación del enlace (rango) y estado.
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const day = (iso) => {
+      const d = new Date(iso);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    return rows.filter((l) => {
+      const req = Array.isArray(l.request) ? l.request[0] : l.request;
+      if (q && !`${l.client_label} ${req?.legal_name || ''} ${req?.rfc || ''}`.toLowerCase().includes(q)) return false;
+      if (statusFilter && statusOf(l, req || null)[0] !== statusFilter) return false;
+      const created = day(l.created_at);
+      if (dateFrom && created < dateFrom) return false;
+      if (dateTo && created > dateTo) return false;
+      return true;
+    });
+  }, [rows, search, statusFilter, dateFrom, dateTo]);
+
+  const hasFilters = search || statusFilter || dateFrom || dateTo;
+  const clearFilters = () => { setSearch(''); setStatusFilter(''); setDateFrom(''); setDateTo(''); };
   // Elimina el enlace, la solicitud recibida (en cascada) y la constancia PDF del almacenamiento.
   const remove = async (l, req) => {
     const msg = req
@@ -222,15 +249,42 @@ export default function BillingTab({ onClientsChanged }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-400 max-w-xl">Genera un enlace único por cliente: llena sus datos fiscales, elige hasta 3 regímenes y adjunta su constancia. Tú revisas y lo pasas a Clientes.</p>
+        <p className="text-sm text-slate-400 max-w-xl">Crea un enlace para tu cliente y envíaselo. Cuando lo llene, consulta sus datos y su constancia en «Ver datos».</p>
         <button onClick={() => setModal('new')} className="btn-primary"><Plus size={16} /> Nuevo enlace</button>
       </div>
 
       {err && <div className="rounded-xl border border-amber-800/60 bg-amber-950/40 p-4 text-sm text-amber-300">No se pudo cargar: <span className="font-mono text-xs">{err}</span><div className="text-xs text-amber-400/80 mt-1">Si es la primera vez, corre <span className="font-mono">supabase/017_solicitudes_facturacion.sql</span> en el SQL Editor.</div></div>}
 
+      <div className="card py-3 flex flex-wrap items-end gap-3">
+        <div className="relative flex-1 min-w-52">
+          <label className="label">Buscar por cliente</label>
+          <Search size={15} className="absolute left-3 bottom-2.5 text-slate-500" />
+          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nombre del cliente…" className="input-field pl-9" />
+        </div>
+        <div>
+          <label className="label">Creado desde</label>
+          <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} className="input-field" />
+        </div>
+        <div>
+          <label className="label">Creado hasta</label>
+          <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} className="input-field" />
+        </div>
+        <div>
+          <label className="label">Estado</label>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input-field">
+            <option value="">Todos</option>
+            {STATUS_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+        </div>
+        {hasFilters && <button type="button" onClick={clearFilters} className="btn-secondary text-sm"><X size={14} /> Limpiar</button>}
+        <span className="text-xs text-slate-500 ml-auto pb-2">{filtered.length} de {rows.length}</span>
+      </div>
+
       <div className="card p-0 overflow-hidden">
         {loading ? <p className="p-6 text-sm text-slate-500">Cargando…</p> : rows.length === 0 ? (
           <EmptyState icon={Link2} title="Aún no hay enlaces" description="Crea un enlace y envíaselo a tu cliente para que llene sus datos de facturación." />
+        ) : filtered.length === 0 ? (
+          <p className="p-6 text-sm text-slate-500 text-center">Ningún enlace coincide con los filtros.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -238,7 +292,7 @@ export default function BillingTab({ onClientsChanged }) {
                 <th className="px-4 py-3">Cliente</th><th className="px-4 py-3">Creado</th><th className="px-4 py-3">Vence</th><th className="px-4 py-3">Estado</th><th className="px-4 py-3 text-right">Acciones</th>
               </tr></thead>
               <tbody className="divide-y divide-white/5">
-                {rows.map((l) => {
+                {filtered.map((l) => {
                   const req = reqOf(l);
                   const [label, cls] = statusOf(l, req);
                   const waiting = !req && l.status === 'pending';

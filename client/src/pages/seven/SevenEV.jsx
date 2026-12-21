@@ -8,7 +8,7 @@ export default function SevenEV() {
         <h1 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
           <Zap className="text-brand-500" /> SEVEN EV
         </h1>
-        <p className="text-sm text-slate-400">Formulario para facturación: genera enlaces para tus clientes, revisa los datos y constancias que envían y pásalos a Clientes.</p>
+        <p className="text-sm text-slate-400">Formulario para facturación de clientes.</p>
       </div>
       <BillingTab />
     </div>
