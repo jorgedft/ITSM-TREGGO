@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { UploadCloud, Plus, Trash2, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Clock, UploadCloud, Plus, Trash2, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import { REGIMENES, USOS_CFDI } from './satCatalogs';
 
@@ -19,6 +19,26 @@ const MESSAGES = {
   revoked: ['Este enlace fue cancelado', 'Pide a SEVEN EV que te envíe un enlace nuevo.'],
   used: ['Ya recibimos tus datos', 'Este enlace ya fue utilizado. Si necesitas corregir algo, pide un enlace nuevo.'],
 };
+
+// Vigencia del enlace: se muestra arriba del formulario para que el cliente no la pase por alto.
+function Vigencia({ expiresAt }) {
+  if (!expiresAt) return null;
+  const exp = new Date(expiresAt);
+  const days = Math.ceil((exp - new Date()) / 86400000);
+  const soon = days <= 2;
+  const fecha = exp.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+  const hora = exp.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const resta = days <= 0 ? 'vence hoy' : days === 1 ? 'queda 1 día' : `quedan ${days} días`;
+  return (
+    <div role="status" className={`flex items-start gap-2 rounded-xl border p-3 text-sm ${soon ? 'border-[#B42318]/40 bg-[#B42318]/5 text-[#B42318]' : 'border-[#8FC7A1] bg-[#024B25]/5 text-[#024B25]'}`}>
+      <Clock size={18} className="mt-0.5 shrink-0" />
+      <p>
+        <b>Este enlace tiene vigencia:</b> vence el <b>{fecha}</b> a las {hora} h ({resta}).
+        {' '}Envía tus datos antes de esa fecha{soon ? '; ¡está por vencer!' : '.'}
+      </p>
+    </div>
+  );
+}
 
 function Header() {
   return (
@@ -148,6 +168,8 @@ export default function FacturacionPublica() {
   return (
     <Shell>
       <form onSubmit={submit} className="rounded-2xl border border-[#DDE2DE] bg-white p-4 sm:p-8 space-y-6 sm:space-y-7 shadow-sm">
+        <Vigencia expiresAt={link.expires_at} />
+
         <p className="text-sm text-[#5A625D]">
           {link.client_label ? <>Hola, <b className="text-[#0B0D0C]">{link.client_label}</b>. </> : null}
           Llena tus datos fiscales y adjunta tu Constancia de Situación Fiscal para que podamos emitir tu factura.

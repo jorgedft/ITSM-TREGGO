@@ -4,6 +4,8 @@ import { supabase } from '../../services/supabase';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { regimenName, usoName } from '../billing/satCatalogs';
 
+// Vence al final del día N (23:59:59 hora local), así la fecha que ve el cliente es exacta.
+const endOfDayIn = (days) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(23, 59, 59, 0); return d.toISOString(); };
 const linkUrl = (token) => `${window.location.origin}/facturacion/${token}`;
 const fDate = (d) => (d ? new Date(d).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 
@@ -53,7 +55,7 @@ function NewLinkModal({ onClose, onCreated }) {
       client_label: form.client_label.trim(),
       client_email: form.client_email.trim() || null,
       note: form.note.trim() || null,
-      expires_at: new Date(Date.now() + days * 86400000).toISOString(),
+      expires_at: endOfDayIn(days),
     }]).select().single();
     setSaving(false);
     if (error) return alert('No se pudo crear el enlace: ' + error.message);
@@ -256,7 +258,7 @@ export default function BillingTab({ onClientsChanged }) {
       <>
         {req && <button onClick={() => setModal({ link: l, req })} className={`btn-secondary text-xs ${main}`}><Eye size={14} /> Ver datos</button>}
         {waiting && !expired && <span className={main}><CopyButton text={linkUrl(l.token)} label="Copiar" full={big} /></span>}
-        {expired && <button onClick={() => update(l.id, { expires_at: new Date(Date.now() + 14 * 86400000).toISOString() })} className={`btn-secondary text-xs ${main}`}><RefreshCw size={14} /> Renovar</button>}
+        {expired && <button onClick={() => update(l.id, { expires_at: endOfDayIn(14) })} className={`btn-secondary text-xs ${main}`}><RefreshCw size={14} /> Renovar</button>}
         {waiting && <button onClick={() => window.confirm('¿Cancelar este enlace?') && update(l.id, { status: 'revoked' })} className={`${icon} hover:text-amber-400`} title="Cancelar enlace" aria-label="Cancelar enlace"><Ban size={big ? 18 : 15} /></button>}
         <button onClick={() => remove(l, req)} className={`${icon} hover:text-red-400`} title="Eliminar" aria-label="Eliminar"><Trash2 size={big ? 18 : 15} /></button>
       </>
