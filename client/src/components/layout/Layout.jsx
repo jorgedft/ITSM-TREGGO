@@ -9,7 +9,7 @@ export function Layout() {
     const { pathname } = useLocation();
 
     return (
-        <div className="relative isolate flex h-screen overflow-hidden bg-transparent">
+        <div className="relative isolate flex h-screen h-dvh overflow-hidden bg-transparent">
             {/* Fondo ambiental compartido por todos los módulos (da profundidad al vidrio) */}
             <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
                 <div className="dash-float absolute -top-24 -left-24 w-96 h-96 bg-sky-600/20 rounded-full blur-3xl" />

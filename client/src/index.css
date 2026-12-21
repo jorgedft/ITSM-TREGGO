@@ -133,3 +133,10 @@
 @keyframes page-fade { from { opacity: 0; } to { opacity: 1; } }
 .page-fade { animation: page-fade 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) { .page-fade { animation: none; } }
+
+/* Formularios táctiles (SEVEN EV): texto de 16px en móvil/tablet para que iOS no haga zoom
+   al enfocar un campo, y botones con área táctil de 44px. */
+@media (max-width: 1023px) {
+    .touch-form input, .touch-form select, .touch-form textarea { font-size: 16px; }
+    .touch-form .btn-primary, .touch-form .btn-secondary { min-height: 44px; }
+}

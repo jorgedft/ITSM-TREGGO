@@ -8,10 +8,10 @@ import { REGIMENES, USOS_CFDI } from './satCatalogs';
 const MAX_MB = 5;
 const EMPTY = { legal_name: '', rfc: '', fiscal_zip: '', address: '', contact_name: '', email: '', phone: '' };
 
-const FIELD = 'w-full rounded-lg border border-[#C3CBC6] bg-white px-3 py-2 text-sm text-[#0B0D0C] placeholder:text-[#5A625D]/60 focus:outline-none focus:border-[#024B25] focus:ring-2 focus:ring-[#024B25]/25';
+const FIELD = 'w-full min-w-0 rounded-lg border border-[#C3CBC6] bg-white px-3 py-2.5 text-base sm:py-2 sm:text-sm text-[#0B0D0C] placeholder:text-[#5A625D]/60 focus:outline-none focus:border-[#024B25] focus:ring-2 focus:ring-[#024B25]/25';
 const LABEL = 'block text-xs font-semibold text-[#2A302D] mb-1';
-const BTN = 'inline-flex items-center justify-center gap-2 rounded-lg bg-[#024B25] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#013a1d] disabled:opacity-60';
-const BTN_O = 'inline-flex items-center gap-2 rounded-lg border border-[#024B25] px-3 py-1.5 text-sm font-semibold text-[#024B25] transition-colors hover:bg-[#024B25]/5';
+const BTN = 'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-[#024B25] px-4 py-2.5 text-base sm:text-sm font-semibold text-white transition-colors hover:bg-[#013a1d] disabled:opacity-60';
+const BTN_O = 'inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#024B25] px-3 py-1.5 text-sm font-semibold text-[#024B25] transition-colors hover:bg-[#024B25]/5';
 
 const MESSAGES = {
   invalid: ['Enlace no válido', 'Revisa que hayas copiado el enlace completo o pide uno nuevo.'],
@@ -23,9 +23,9 @@ const MESSAGES = {
 function Header() {
   return (
     <div className="text-center space-y-3">
-      <img src="/seven-ev-logo.png" alt="SEVEN Electric Vehicles" width="792" height="209" className="mx-auto h-14 w-auto sm:h-16" />
+      <img src="/seven-ev-logo.png" alt="SEVEN Electric Vehicles" width="792" height="209" className="mx-auto h-11 w-auto max-w-full sm:h-16" />
       <div>
-        <h1 className="text-2xl font-extrabold tracking-wide text-[#024B25]">SEVEN EV</h1>
+        <h1 className="text-xl sm:text-2xl font-extrabold tracking-wide text-[#024B25]">SEVEN EV</h1>
         <p className="text-sm font-semibold text-[#2A302D]">Formulario para Facturación</p>
       </div>
     </div>
@@ -44,7 +44,7 @@ function Shell({ children }) {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F3F4F1] px-4 py-8 text-[#0B0D0C]" style={{ fontFamily: "Montserrat, system-ui, sans-serif" }}>
+    <div className="min-h-screen min-h-[100dvh] bg-[#F3F4F1] px-3 pt-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-8 text-[#0B0D0C]" style={{ fontFamily: "Montserrat, system-ui, sans-serif" }}>
       <div className="mx-auto w-full max-w-2xl space-y-6">
         <Header />
         {children}
@@ -147,7 +147,7 @@ export default function FacturacionPublica() {
 
   return (
     <Shell>
-      <form onSubmit={submit} className="rounded-2xl border border-[#DDE2DE] bg-white p-6 sm:p-8 space-y-7 shadow-sm">
+      <form onSubmit={submit} className="rounded-2xl border border-[#DDE2DE] bg-white p-4 sm:p-8 space-y-6 sm:space-y-7 shadow-sm">
         <p className="text-sm text-[#5A625D]">
           {link.client_label ? <>Hola, <b className="text-[#0B0D0C]">{link.client_label}</b>. </> : null}
           Llena tus datos fiscales y adjunta tu Constancia de Situación Fiscal para que podamos emitir tu factura.
@@ -210,7 +210,7 @@ export default function FacturacionPublica() {
 
         <fieldset className="space-y-2">
           <legend className={legend}>Constancia de Situación Fiscal (PDF) *</legend>
-          <label className="flex items-center gap-3 rounded-xl border-2 border-dashed border-[#8FC7A1] bg-[#F3F4F1] p-4 cursor-pointer transition-colors hover:border-[#024B25]">
+          <label className="flex min-h-[64px] items-center gap-3 rounded-xl border-2 border-dashed border-[#8FC7A1] bg-[#F3F4F1] p-4 cursor-pointer transition-colors hover:border-[#024B25]">
             <UploadCloud className="shrink-0 text-[#024B25]" />
             <div className="min-w-0 text-sm">
               {file ? <span className="break-all font-medium text-[#0B0D0C]">{file.name} <span className="font-normal text-[#5A625D]">({(file.size / 1024).toFixed(0)} KB)</span></span>
@@ -221,8 +221,8 @@ export default function FacturacionPublica() {
           <p className="text-xs font-semibold text-[#024B25]">Solo se acepta formato PDF (máximo {MAX_MB} MB).</p>
         </fieldset>
 
-        <label className="flex items-start gap-2 text-xs text-[#5A625D] cursor-pointer">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-[#024B25]" />
+        <label className="flex items-start gap-3 text-xs text-[#5A625D] cursor-pointer py-1">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#024B25]" />
           <span>Autorizo el uso de mis datos únicamente para emitir mis facturas y darles seguimiento fiscal, conforme al aviso de privacidad de SEVEN EV.</span>
         </label>
 

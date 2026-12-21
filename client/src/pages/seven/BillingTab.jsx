@@ -19,21 +19,21 @@ function statusOf(l, req) {
 }
 
 const Modal = ({ title, onClose, children, wide }) => (
-  <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
-    <div onClick={(e) => e.stopPropagation()} className={`bg-slate-900 border border-white/10 shadow-2xl rounded-xl w-full ${wide ? 'max-w-2xl' : 'max-w-md'} max-h-[90vh] overflow-y-auto p-6 space-y-4`}>
+  <div className="touch-form fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
+    <div onClick={(e) => e.stopPropagation()} className={`bg-slate-900 border border-white/10 shadow-2xl rounded-t-2xl sm:rounded-xl w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'} max-h-[92vh] max-h-[92dvh] overflow-y-auto overscroll-contain p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4`}>
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold text-slate-100">{title}</h3>
-        <button onClick={onClose} className="text-slate-500 hover:text-slate-300" aria-label="Cerrar"><X size={20} /></button>
+        <h3 className="text-base sm:text-lg font-bold text-slate-100 pr-2">{title}</h3>
+        <button onClick={onClose} className="-m-2 p-2 text-slate-500 hover:text-slate-300" aria-label="Cerrar"><X size={22} /></button>
       </div>
       {children}
     </div>
   </div>
 );
 
-function CopyButton({ text, label = 'Copiar enlace' }) {
+function CopyButton({ text, label = 'Copiar enlace', full = false }) {
   const [ok, setOk] = useState(false);
   return (
-    <button type="button" className="btn-secondary text-sm" onClick={async () => {
+    <button type="button" className={`btn-secondary text-sm ${full ? 'w-full' : ''}`} onClick={async () => {
       try { await navigator.clipboard.writeText(text); setOk(true); setTimeout(() => setOk(false), 2000); } catch { window.prompt('Copia el enlace:', text); }
     }}>{ok ? <Check size={14} /> : <Copy size={14} />} {ok ? 'Copiado' : label}</button>
   );
@@ -69,11 +69,11 @@ function NewLinkModal({ onClose, onCreated }) {
       <Modal title="Enlace listo" onClose={onClose}>
         <p className="text-sm text-slate-400">Envíaselo a <b className="text-slate-200">{created.client_label}</b>. Solo puede usarse una vez.</p>
         <div className="rounded-lg bg-black/40 border border-white/10 p-3 text-xs font-mono text-emerald-300 break-all select-all">{url}</div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
           <CopyButton text={url} />
           <a className="btn-secondary text-sm" href={`mailto:${created.client_email || ''}?subject=${subject}&body=${body}`}><Mail size={14} /> Enviar por correo</a>
         </div>
-        <div className="flex justify-end pt-3 border-t border-white/10"><button onClick={onClose} className="btn-primary">Listo</button></div>
+        <div className="flex justify-end pt-3 border-t border-white/10"><button onClick={onClose} className="btn-primary w-full sm:w-auto">Listo</button></div>
       </Modal>
     );
   }
@@ -87,7 +87,7 @@ function NewLinkModal({ onClose, onCreated }) {
           <div><label className="label">Vigencia (días)</label><input type="number" min="1" max="90" className="input-field" value={form.days} onChange={set('days')} /></div>
         </div>
         <div><label className="label">Nota interna (opcional)</label><input className="input-field" value={form.note} onChange={set('note')} /></div>
-        <div className="flex justify-end gap-2 pt-3 border-t border-white/10">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-white/10">
           <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
           <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Creando…' : 'Crear enlace'}</button>
         </div>
@@ -168,9 +168,9 @@ function RequestModal({ link, req, onClose, onChanged, onClientsChanged }) {
           ))}
         </div>
       </div>
-      <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 pt-3 border-t border-white/10">
         <button onClick={openPdf} className="btn-secondary"><FileText size={15} /> Ver constancia (PDF)</button>
-        <span className="flex-1" />
+        <span className="hidden sm:block flex-1" />
         {req.status === 'nuevo' && <button onClick={discard} className="btn-secondary"><Trash2 size={15} /> Descartar</button>}
         {req.status !== 'convertido' && <button onClick={toClient} disabled={busy} className="btn-primary"><UserPlus size={15} /> {busy ? 'Guardando…' : 'Pasar a Clientes'}</button>}
       </div>
@@ -246,38 +246,57 @@ export default function BillingTab({ onClientsChanged }) {
     if (error) alert('Error: ' + error.message); else load();
   };
 
+  // Acciones de cada enlace (tabla y tarjetas). `big` = botones grandes para el dedo.
+  const rowActions = (l, req, big = false) => {
+    const waiting = !req && l.status === 'pending';
+    const expired = waiting && new Date(l.expires_at) < new Date();
+    const icon = `inline-flex items-center justify-center rounded-lg text-slate-400 ${big ? 'h-11 w-11 border border-white/10' : 'h-10 w-10'}`;
+    const main = big ? 'flex-1' : '';
+    return (
+      <>
+        {req && <button onClick={() => setModal({ link: l, req })} className={`btn-secondary text-xs ${main}`}><Eye size={14} /> Ver datos</button>}
+        {waiting && !expired && <span className={main}><CopyButton text={linkUrl(l.token)} label="Copiar" full={big} /></span>}
+        {expired && <button onClick={() => update(l.id, { expires_at: new Date(Date.now() + 14 * 86400000).toISOString() })} className={`btn-secondary text-xs ${main}`}><RefreshCw size={14} /> Renovar</button>}
+        {waiting && <button onClick={() => window.confirm('¿Cancelar este enlace?') && update(l.id, { status: 'revoked' })} className={`${icon} hover:text-amber-400`} title="Cancelar enlace" aria-label="Cancelar enlace"><Ban size={big ? 18 : 15} /></button>}
+        <button onClick={() => remove(l, req)} className={`${icon} hover:text-red-400`} title="Eliminar" aria-label="Eliminar"><Trash2 size={big ? 18 : 15} /></button>
+      </>
+    );
+  };
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p className="text-sm text-slate-400 max-w-xl">Crea un enlace para tu cliente y envíaselo. Cuando lo llene, consulta sus datos y su constancia en «Ver datos».</p>
-        <button onClick={() => setModal('new')} className="btn-primary"><Plus size={16} /> Nuevo enlace</button>
+        <button onClick={() => setModal('new')} className="btn-primary w-full sm:w-auto sm:shrink-0 whitespace-nowrap"><Plus size={16} /> Nuevo enlace</button>
       </div>
 
       {err && <div className="rounded-xl border border-amber-800/60 bg-amber-950/40 p-4 text-sm text-amber-300">No se pudo cargar: <span className="font-mono text-xs">{err}</span><div className="text-xs text-amber-400/80 mt-1">Si es la primera vez, corre <span className="font-mono">supabase/017_solicitudes_facturacion.sql</span> en el SQL Editor.</div></div>}
 
-      <div className="card py-3 flex flex-wrap items-end gap-3">
-        <div className="relative flex-1 min-w-52">
+      <div className="card py-3 grid grid-cols-2 gap-3 lg:flex lg:flex-wrap lg:items-end">
+        <div className="relative col-span-2 lg:col-span-1 lg:flex-1 lg:min-w-52">
           <label className="label">Buscar por cliente</label>
           <Search size={15} className="absolute left-3 bottom-2.5 text-slate-500" />
           <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nombre del cliente…" className="input-field pl-9" />
         </div>
-        <div>
+        <div className="min-w-0">
           <label className="label">Creado desde</label>
-          <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} className="input-field" />
+          <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} className="input-field min-w-0 w-full" />
         </div>
-        <div>
+        <div className="min-w-0">
           <label className="label">Creado hasta</label>
-          <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} className="input-field" />
+          <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} className="input-field min-w-0 w-full" />
         </div>
-        <div>
+        <div className="col-span-2 lg:col-span-1">
           <label className="label">Estado</label>
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input-field">
             <option value="">Todos</option>
             {STATUS_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
           </select>
         </div>
-        {hasFilters && <button type="button" onClick={clearFilters} className="btn-secondary text-sm"><X size={14} /> Limpiar</button>}
-        <span className="text-xs text-slate-500 ml-auto pb-2">{filtered.length} de {rows.length}</span>
+        <div className="col-span-2 lg:col-span-1 flex items-center justify-between gap-3 lg:ml-auto">
+          {hasFilters ? <button type="button" onClick={clearFilters} className="btn-secondary text-sm"><X size={14} /> Limpiar</button> : <span />}
+          <span className="text-xs text-slate-500 lg:pb-2">{filtered.length} de {rows.length}</span>
+        </div>
       </div>
 
       <div className="card p-0 overflow-hidden">
@@ -286,38 +305,55 @@ export default function BillingTab({ onClientsChanged }) {
         ) : filtered.length === 0 ? (
           <p className="p-6 text-sm text-slate-500 text-center">Ningún enlace coincide con los filtros.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="bg-black/20 border-b border-white/10 text-left text-xs font-semibold text-slate-400 uppercase">
-                <th className="px-4 py-3">Cliente</th><th className="px-4 py-3">Creado</th><th className="px-4 py-3">Vence</th><th className="px-4 py-3">Estado</th><th className="px-4 py-3 text-right">Acciones</th>
-              </tr></thead>
-              <tbody className="divide-y divide-white/5">
-                {filtered.map((l) => {
-                  const req = reqOf(l);
-                  const [label, cls] = statusOf(l, req);
-                  const waiting = !req && l.status === 'pending';
-                  const expired = waiting && new Date(l.expires_at) < new Date();
-                  return (
-                    <tr key={l.id} className="hover:bg-white/5">
-                      <td className="px-4 py-3"><div className="font-semibold text-slate-100">{l.client_label}</div>{req && <div className="text-xs text-slate-500">{req.legal_name} · {req.rfc}</div>}</td>
-                      <td className="px-4 py-3 text-xs text-slate-400">{fDate(l.created_at)}</td>
-                      <td className="px-4 py-3 text-xs text-slate-400">{fDate(l.expires_at)}</td>
-                      <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium border ${cls}`}>{label}</span></td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-2">
-                          {req && <button onClick={() => setModal({ link: l, req })} className="btn-secondary text-xs"><Eye size={14} /> Ver datos</button>}
-                          {waiting && !expired && <CopyButton text={linkUrl(l.token)} label="Copiar" />}
-                          {expired && <button onClick={() => update(l.id, { expires_at: new Date(Date.now() + 14 * 86400000).toISOString() })} className="btn-secondary text-xs"><RefreshCw size={14} /> Renovar</button>}
-                          {waiting && <button onClick={() => window.confirm('¿Cancelar este enlace?') && update(l.id, { status: 'revoked' })} className="text-slate-500 hover:text-amber-400" title="Cancelar enlace"><Ban size={15} /></button>}
-                          <button onClick={() => remove(l, req)} className="text-slate-500 hover:text-red-400" title="Eliminar"><Trash2 size={15} /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            {/* Tablet / escritorio: tabla */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead><tr className="bg-black/20 border-b border-white/10 text-left text-xs font-semibold text-slate-400 uppercase">
+                  <th className="px-4 py-3">Cliente</th><th className="px-4 py-3">Creado</th><th className="px-4 py-3">Vence</th><th className="px-4 py-3">Estado</th><th className="px-4 py-3 text-right">Acciones</th>
+                </tr></thead>
+                <tbody className="divide-y divide-white/5">
+                  {filtered.map((l) => {
+                    const req = reqOf(l);
+                    const [label, cls] = statusOf(l, req);
+                    return (
+                      <tr key={l.id} className="hover:bg-white/5">
+                        <td className="px-4 py-3"><div className="font-semibold text-slate-100">{l.client_label}</div>{req && <div className="text-xs text-slate-500">{req.legal_name} · {req.rfc}</div>}</td>
+                        <td className="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">{fDate(l.created_at)}</td>
+                        <td className="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">{fDate(l.expires_at)}</td>
+                        <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${cls}`}>{label}</span></td>
+                        <td className="px-4 py-3"><div className="flex items-center justify-end gap-1.5">{rowActions(l, req)}</div></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Móvil: tarjetas */}
+            <ul className="md:hidden divide-y divide-white/5">
+              {filtered.map((l) => {
+                const req = reqOf(l);
+                const [label, cls] = statusOf(l, req);
+                return (
+                  <li key={l.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-slate-100 break-words">{l.client_label}</div>
+                        {req && <div className="text-xs text-slate-500 break-words">{req.legal_name} · {req.rfc}</div>}
+                      </div>
+                      <span className={`shrink-0 inline-flex px-2 py-0.5 rounded-full text-xs font-medium border ${cls}`}>{label}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div><div className="text-slate-500">Creado</div><div className="text-slate-300">{fDate(l.created_at)}</div></div>
+                      <div><div className="text-slate-500">Vence</div><div className="text-slate-300">{fDate(l.expires_at)}</div></div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">{rowActions(l, req, true)}</div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </div>
 
