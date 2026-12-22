@@ -84,7 +84,23 @@ function Shell({ children }) {
     link.rel = 'stylesheet';
     link.href = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap';
     document.head.appendChild(link);
-    return () => { document.title = prevTitle; link.remove(); };
+
+    // Ícono de la pestaña: el de SEVEN solo mientras está abierto el formulario (luego se restaura el de TREGGO).
+    const prevIcons = [...document.head.querySelectorAll('link[rel~="icon"]')];
+    prevIcons.forEach((el) => el.remove());
+    const sevenIcons = [['16x16', '/seven-favicon-16.png'], ['32x32', '/seven-favicon-32.png']].map(([sizes, href]) => {
+      const el = document.createElement('link');
+      el.rel = 'icon'; el.type = 'image/png'; el.sizes = sizes; el.href = href;
+      document.head.appendChild(el);
+      return el;
+    });
+
+    return () => {
+      document.title = prevTitle;
+      link.remove();
+      sevenIcons.forEach((el) => el.remove());
+      prevIcons.forEach((el) => document.head.appendChild(el));
+    };
   }, []);
 
   return (
