@@ -67,7 +67,9 @@ function LeyendaPago() {
 function Header() {
   return (
     <div className="text-center space-y-3">
-      <img src="/seven-ev-logo.png" alt="SEVEN Electric Vehicles" width="792" height="209" className="mx-auto h-11 w-auto max-w-full sm:h-16" />
+      <a href="https://sevenev.mx/" target="_blank" rel="noopener noreferrer" title="Ir a sevenev.mx" className="inline-block">
+        <img src="/seven-ev-logo.png" alt="SEVEN Electric Vehicles" width="792" height="209" className="mx-auto h-11 w-auto max-w-full sm:h-16" />
+      </a>
       <div>
         <h1 className="text-xl sm:text-2xl font-extrabold tracking-wide text-[#024B25]">SEVEN EV</h1>
         <p className="text-sm font-semibold text-[#2A302D]">Formulario para Facturación</p>
