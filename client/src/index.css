@@ -129,6 +129,49 @@
     .dash-rise, .dash-grow, .dash-float, .dash-sheen, .glass-modal { animation: none; }
 }
 
+/* Pantalla de inicio de sesión */
+@keyframes login-grid-drift { to { background-position: 48px 48px; } }
+@keyframes login-glow { 0%, 100% { opacity: 0.45; transform: scale(1); } 50% { opacity: 0.85; transform: scale(1.12); } }
+@keyframes login-border { to { transform: rotate(360deg); } }
+@keyframes login-shake {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-6px); }
+    40%, 60% { transform: translateX(6px); }
+}
+.login-grid {
+    background-image:
+        linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 72%);
+            mask-image: radial-gradient(ellipse at center, #000 20%, transparent 72%);
+    animation: login-grid-drift 12s linear infinite;
+}
+.login-logo-glow { animation: login-glow 4s ease-in-out infinite; }
+/* Borde con luz que gira alrededor de la tarjeta */
+.login-card-wrap { position: relative; border-radius: 1rem; padding: 1px; overflow: hidden; }
+.login-card-wrap::before {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: 200%; aspect-ratio: 1; margin: -100% 0 0 -100%;
+    background: conic-gradient(from 0deg, transparent 0 70%, rgba(56, 189, 248, 0.85) 82%, rgba(168, 85, 247, 0.75) 92%, transparent 100%);
+    animation: login-border 6s linear infinite;
+}
+.login-card-inner { position: relative; border-radius: calc(1rem - 1px); background: rgba(15, 23, 42, 0.92); }
+.login-shake { animation: login-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+.login-btn { position: relative; overflow: hidden; }
+.login-btn::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.25) 50%, transparent 60%);
+    transform: translateX(-120%); transition: transform 0.7s ease;
+}
+.login-btn:hover:not(:disabled)::after { transform: translateX(120%); }
+.login-field:focus-within svg { color: #38bdf8; transition: color 0.2s; }
+.login-field .input-field:focus { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+@media (prefers-reduced-motion: reduce) {
+    .login-grid, .login-logo-glow, .login-card-wrap::before, .login-shake { animation: none; }
+}
+
 /* Entrada de página: solo opacidad (un transform aquí rompería los modales fixed) */
 @keyframes page-fade { from { opacity: 0; } to { opacity: 1; } }
 .page-fade { animation: page-fade 0.35s ease-out; }
