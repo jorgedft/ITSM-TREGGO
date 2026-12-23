@@ -101,10 +101,27 @@ function NewLinkModal({ onClose, onCreated }) {
 function RequestModal({ link, req, onClose, onChanged, onClientsChanged }) {
   const [busy, setBusy] = useState(false);
 
+  // Antes de abrir la constancia se descarga y se verifica: debe ser un PDF real y sin elementos activos.
+  // (Revisión de mejor esfuerzo: el cliente la sube desde un enlace público y no es de confianza.)
   const openPdf = async () => {
-    const { data, error } = await supabase.storage.from('billing-constancias').createSignedUrl(req.constancia_path, 120);
-    if (error) return alert('No se pudo abrir la constancia: ' + error.message);
-    window.open(data.signedUrl, '_blank', 'noopener');
+    const tab = window.open('', '_blank'); // se abre ya (con el clic) para que iOS/Safari no bloquee la ventana
+    if (tab) tab.opener = null;
+    const fail = (msg) => { tab?.close(); alert(msg); };
+    try {
+      const { data, error } = await supabase.storage.from('billing-constancias').download(req.constancia_path);
+      if (error) return fail('No se pudo abrir la constancia: ' + error.message);
+      const bytes = new Uint8Array(await data.arrayBuffer());
+      if (new TextDecoder('latin1').decode(bytes.slice(0, 5)) !== '%PDF-') {
+        return fail('El archivo adjunto NO es un PDF válido (puede ser un archivo falso). No se abrirá. Pide al cliente que vuelva a enviarlo.');
+      }
+      const active = [...new Set(new TextDecoder('latin1').decode(bytes).match(/\/(JavaScript|JS|Launch|EmbeddedFile|RichMedia|SubmitForm)(?![A-Za-z])/g) || [])];
+      if (active.length && !window.confirm(`Este PDF contiene elementos activos (${active.join(', ')}) que una constancia normal del SAT no lleva. Podría ser peligroso.\n\n¿Abrirlo de todos modos?`)) {
+        return tab?.close();
+      }
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      if (tab) tab.location.href = url; else window.open(url, '_blank');
+      setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
+    } catch (e) { fail('No se pudo abrir la constancia: ' + e.message); }
   };
 
   const regimesText = (req.regimes || []).map((r, i) => `${i === 0 ? 'Preferido' : `Opción ${i + 1}`}: ${regimenName(r.code)} · Uso CFDI ${usoName(r.cfdi_use)}`).join('\n');
@@ -150,6 +167,7 @@ function RequestModal({ link, req, onClose, onChanged, onClientsChanged }) {
   return (
     <Modal title={`Datos de ${link.client_label}`} onClose={onClose} wide>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Row k="Recibido" v={new Date(req.created_at).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })} />
         <Row k="Razón social" v={req.legal_name} />
         <Row k="RFC" v={<span className="font-mono">{req.rfc}</span>} />
         <Row k="C.P. fiscal" v={req.fiscal_zip} />
@@ -170,6 +188,7 @@ function RequestModal({ link, req, onClose, onChanged, onClientsChanged }) {
           ))}
         </div>
       </div>
+      <p className="text-xs text-slate-500">Antes de facturar, confirma que el RFC y los datos coincidan con la constancia y con tu cliente.</p>
       <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 pt-3 border-t border-white/10">
         <button onClick={openPdf} className="btn-secondary"><FileText size={15} /> Ver constancia (PDF)</button>
         <span className="hidden sm:block flex-1" />
