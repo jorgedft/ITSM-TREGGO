@@ -252,3 +252,31 @@ export async function decryptField(key, token, recordId, field = 'password') {
     throw new VaultError('decrypt_failed', 'No se pudo descifrar (llave incorrecta o dato alterado).');
   }
 }
+
+// ── Cifrado de archivos ──────────────────────────────────────────────
+// Bloque = "TVF1" (4) + IV (12) + texto cifrado AES-GCM. AAD = "<id del archivo>:file".
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const FILE_MAGIC = enc.encode('TVF1');
+
+export async function encryptBytes(key, bytes, fileId) {
+  const iv = rand(12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: enc.encode(`${fileId}:file`) }, key, bytes));
+  const out = new Uint8Array(FILE_MAGIC.length + iv.length + ct.length);
+  out.set(FILE_MAGIC, 0); out.set(iv, FILE_MAGIC.length); out.set(ct, FILE_MAGIC.length + iv.length);
+  return out;
+}
+
+export async function decryptBytes(key, block, fileId) {
+  const head = FILE_MAGIC.length + 12;
+  if (block.length <= head + 16 || !FILE_MAGIC.every((b, i) => block[i] === b)) {
+    throw new VaultError('decrypt_failed', 'El archivo cifrado está dañado o no es válido.');
+  }
+  try {
+    return new Uint8Array(await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: block.slice(FILE_MAGIC.length, head), additionalData: enc.encode(`${fileId}:file`) },
+      key, block.slice(head)));
+  } catch {
+    throw new VaultError('decrypt_failed', 'No se pudo descifrar (llave incorrecta o archivo alterado).');
+  }
+}

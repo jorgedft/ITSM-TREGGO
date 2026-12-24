@@ -143,19 +143,18 @@ export function useVault() {
     return out.recoveryKey;
   }, [config, log]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const encrypt = useCallback((text, recordId) => {
+  const needKey = () => {
     if (!keyRef.current) throw new V.VaultError('locked', 'La bóveda está bloqueada.');
-    return V.encryptField(keyRef.current, text, recordId);
-  }, []);
-
-  const decrypt = useCallback((token, recordId) => {
-    if (!keyRef.current) throw new V.VaultError('locked', 'La bóveda está bloqueada.');
-    return V.decryptField(keyRef.current, token, recordId);
-  }, []);
+    return keyRef.current;
+  };
+  const encrypt = useCallback((text, recordId, field) => V.encryptField(needKey(), text, recordId, field), []);
+  const decrypt = useCallback((token, recordId, field) => V.decryptField(needKey(), token, recordId, field), []);
+  const encryptFile = useCallback((bytes, fileId) => V.encryptBytes(needKey(), bytes, fileId), []);
+  const decryptFile = useCallback((block, fileId) => V.decryptBytes(needKey(), block, fileId), []);
 
   return {
     status, config, error, reload: load,
     unlock, lock, setup, changePhrase, recover, regenerateRecovery,
-    encrypt, decrypt, log,
+    encrypt, decrypt, encryptFile, decryptFile, log,
   };
 }

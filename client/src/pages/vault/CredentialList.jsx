@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Key, Plus, Search, Eye, EyeOff, Copy, Check, Lock, Unlock, History, Settings2, AlertTriangle,
-  ExternalLink, Trash2, Edit, ShieldCheck, RefreshCw, DownloadCloud, UploadCloud
+  ExternalLink, Trash2, Edit, ShieldCheck, RefreshCw, DownloadCloud, UploadCloud, FileLock2
 } from "lucide-react";
 import { supabase } from "../../services/supabase";
 import { useRole } from "../../hooks/useRole";
@@ -9,6 +9,7 @@ import { Spinner } from "../../components/ui/Spinner";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useVault } from "./useVault";
 import { isCiphertext } from "./vaultCrypto";
+import VaultFiles from "./VaultFiles";
 import { SetupModal, UnlockModal, RecoverModal, SettingsModal, AccessLogModal } from "./VaultModals";
 
 const CATEGORIES = ["Todas", "Servidores", "Cuentas Web", "Redes / Routers", "Software / Licencias", "Bases de Datos", "General"];
@@ -59,6 +60,7 @@ export default function CredentialList() {
   const clipTimer = useRef(null);
 
   // Modales de la bóveda
+  const [tab, setTab] = useState("claves"); // claves | archivos
   const [modal, setModal] = useState(null); // setup | unlock | recover | settings | log
   const pendingAction = useRef(null);
   const [migrating, setMigrating] = useState(false);
@@ -418,6 +420,20 @@ export default function CredentialList() {
         </div>
       )}
 
+      {/* Pestañas: claves / archivos cifrados */}
+      <div className="flex gap-1 border-b border-white/10">
+        {[["claves", "Contraseñas", Key], ["archivos", "Archivos cifrados", FileLock2]].map(([id, label, Icon]) => (
+          <button key={id} onClick={() => setTab(id)}
+            className={`flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${tab === id ? "border-brand-500 text-slate-100" : "border-transparent text-slate-400 hover:text-slate-200"}`}>
+            <Icon size={15} /> {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "archivos" ? (
+        <VaultFiles vault={vault} withVault={withVault} />
+      ) : (
+      <>
       {/* Barra de Filtros y Búsqueda */}
       <div className="card py-3 flex flex-wrap gap-3 items-center">
         <div className="relative flex-1 min-w-48">
@@ -539,6 +555,8 @@ export default function CredentialList() {
           </div>
         )}
       </div>
+      </>
+      )}
 
       {/* Modales de la bóveda */}
       {modal === "setup" && (

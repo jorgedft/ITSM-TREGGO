@@ -36,6 +36,12 @@ Corre los scripts **en orden** en el SQL Editor de Supabase (dashboard → SQL E
 
 20. `020_rol_ventas.sql` — agrega el rol **`ventas`** con el mismo acceso que `finanzas` (solo SEVEN EV y clientes de Cotizaciones). Asigna con `update public.profiles set role = 'ventas' where email = '...';`.
 
+21. `021_vigencia_enlace.sql` — `get_billing_link` también devuelve la fecha de vigencia del enlace (el formulario público la muestra).
+
+22. `022_endurecer_formulario.sql` — el formulario público rechaza caracteres de control y de dirección de texto invisibles en nombre, domicilio, contacto, teléfono y correo.
+
+23. `023_boveda_archivos.sql` — **archivos cifrados en la Bóveda** (TXT, PDF, XLSX hasta 10 MB). El navegador los cifra (AES-GCM) antes de subirlos; el bucket privado `vault-files` solo recibe bloques ilegibles y el nombre/tipo real va cifrado en `vault_files.meta_enc`. Solo admin y TI; sin UPDATE; la bitácora registra subir, ver, descargar y eliminar (`file_*`). Requiere haber corrido el 016.
+
 Los scripts 7, 8, 9, 10 y 11 dependen de que ya exista `public.audit_trigger_func()` (del script 6), así que ese debe ir antes. El 11 también usa `notify_roles()` (del script 10) si está disponible.
 
 Cada script es idempotente: puedes volver a correrlo sin duplicar nada.

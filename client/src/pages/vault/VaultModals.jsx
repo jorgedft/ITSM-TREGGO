@@ -253,6 +253,7 @@ const ACTION_LABEL = {
   setup: 'Bóveda creada', unlock: 'Desbloqueó', unlock_failed: 'Intento fallido', reveal: 'Vio contraseña',
   copy: 'Copió contraseña', change_phrase: 'Cambió la frase', recovery_reset: 'Llave de recuperación',
   backup: 'Descargó respaldo', restore: 'Restauró respaldo', migrate: 'Cifró contraseñas',
+  file_upload: 'Subió archivo', file_view: 'Vio archivo', file_download: 'Descargó archivo', file_delete: 'Eliminó archivo',
 };
 
 export function AccessLogModal({ onClose }) {
@@ -275,7 +276,7 @@ export function AccessLogModal({ onClose }) {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead><tr className="text-left text-slate-400 border-b border-white/10">
-              <th className="py-2 pr-3">Fecha</th><th className="py-2 pr-3">Usuario</th><th className="py-2 pr-3">Acción</th><th className="py-2">Credencial</th>
+              <th className="py-2 pr-3">Fecha</th><th className="py-2 pr-3">Usuario</th><th className="py-2 pr-3">Acción</th><th className="py-2">Credencial / archivo</th>
             </tr></thead>
             <tbody className="divide-y divide-white/5">
               {rows.map((r) => (
