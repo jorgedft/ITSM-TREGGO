@@ -59,6 +59,11 @@
                transition-colors duration-200 touch-manipulation;
     }
 
+    /* Diálogos: fondo sólido (antes la clase no existía y quedaban transparentes) */
+    .glass-modal {
+        @apply bg-slate-900 border border-white/10 shadow-2xl;
+    }
+
     /* Card optimizada */
     .card {
         @apply bg-slate-800 rounded-xl shadow-sm border border-slate-700 p-3 sm:p-4 md:p-6;

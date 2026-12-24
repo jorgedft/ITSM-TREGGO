@@ -871,7 +871,7 @@ export default function MaintenanceList() {
       {/* Modal Programar Mantenimiento */}
       {showScheduleModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-          <div className="glass-panel rounded-xl w-full max-w-md p-6 shadow-2xl">
+          <div className="glass-modal rounded-xl w-full max-w-md p-6">
             <div className="flex justify-between items-center border-b border-white/10 pb-3 mb-4">
               <h3 className="text-lg font-bold text-sky-400 flex items-center gap-2">
                 <CalendarClock className="w-5 h-5" /> Programar Mantenimiento
@@ -974,7 +974,7 @@ export default function MaintenanceList() {
       {/* Modal Bóveda de Workflows / Guías */}
       {showWorkflowModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-          <div className="glass-panel rounded-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
+          <div className="glass-modal rounded-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6">
             <div className="flex justify-between items-center border-b border-white/10 pb-3 mb-4">
               <h3 className="text-xl font-bold text-purple-400 flex items-center gap-2">
                 <BookOpen className="w-6 h-6" /> Bóveda de Guías & Workflows
@@ -1097,7 +1097,7 @@ export default function MaintenanceList() {
       {/* Visor interno de archivos adjuntos */}
       {viewer.open && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[60] p-4">
-          <div className="glass-panel rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl">
+          <div className="glass-modal rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
             <div className="flex justify-between items-center border-b border-white/10 px-5 py-3 shrink-0">
               <h3 className="text-sm font-semibold text-slate-200 truncate pr-4">{viewer.fileName}</h3>
               <button onClick={closeViewer} className="text-slate-400 hover:text-white shrink-0">
