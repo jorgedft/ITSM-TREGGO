@@ -201,9 +201,17 @@ export default function CredentialList() {
   });
 
   // ── Respaldo (solo texto cifrado) / restauración ───────────────────
+  // El respaldo exige la frase maestra SIEMPRE (aunque la bóveda esté desbloqueada).
+  const requestBackup = () => {
+    if (vault.status === "none") { alert("Configura la bóveda primero: sin ella no hay nada cifrado que respaldar."); return; }
+    if (vault.status !== "locked" && vault.status !== "unlocked") return;
+    setModal("backup");
+  };
+
   const handleBackup = async () => {
     setBackingUp(true);
     try {
+      await vault.log("backup", null, true); // sin registro en bitácora no hay respaldo
       const [{ data, error }, { data: cfg, error: cfgErr }] = await Promise.all([
         supabase.from("credentials").select(BACKUP_COLS).order("title", { ascending: true }),
         supabase.from("vault_config").select(CONFIG_COLS).maybeSingle(),
@@ -222,7 +230,6 @@ export default function CredentialList() {
       };
       downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
         `respaldo-boveda-cifrado-${new Date().toISOString().slice(0, 10)}.json`);
-      vault.log("backup");
       if (skipped > 0) alert(`${skipped} credencial(es) aún sin cifrar NO se incluyeron en el respaldo (para no exportar contraseñas en texto plano). Cífralas primero con "Cifrar ahora".`);
     } catch (err) {
       alert("Error al generar el respaldo: " + err.message);
@@ -385,7 +392,7 @@ export default function CredentialList() {
               <button onClick={() => setModal("settings")} title="Cambiar frase / llave de recuperación" className="btn-secondary flex items-center gap-2 text-sm"><Settings2 size={16} /></button>
             </>
           )}
-          <button onClick={handleBackup} disabled={backingUp || vault.status === "loading"} title="Descarga un .json con las credenciales CIFRADAS" className="btn-secondary flex items-center gap-2 text-sm disabled:opacity-50">
+          <button onClick={requestBackup} disabled={backingUp || vault.status === "loading"} title="Pide la frase maestra y descarga un .json con las credenciales CIFRADAS" className="btn-secondary flex items-center gap-2 text-sm disabled:opacity-50">
             <DownloadCloud size={16} /> {backingUp ? "Generando..." : "Respaldo"}
           </button>
           <button onClick={() => backupInputRef.current?.click()} disabled={restoring || vault.status === "loading"} title="Restaura desde un respaldo cifrado" className="btn-secondary flex items-center gap-2 text-sm disabled:opacity-50">
@@ -577,6 +584,20 @@ export default function CredentialList() {
       )}
       {modal === "settings" && (
         <SettingsModal onChangePhrase={vault.changePhrase} onRegenerate={vault.regenerateRecovery} onClose={() => setModal(null)} />
+      )}
+      {modal === "backup" && (
+        <UnlockModal
+          title="Confirmar respaldo"
+          submitLabel="Descargar respaldo"
+          note="El respaldo contiene todas las credenciales cifradas y la configuración de la bóveda. Guárdalo en un lugar seguro. Por seguridad, confirma tu frase maestra."
+          onUnlock={async (p) => {
+            if (vault.status === "unlocked") await vault.verifyPhrase(p); else await vault.unlock(p);
+            setModal(null);
+            handleBackup();
+          }}
+          onClose={closeModal}
+          onForgot={() => setModal("recover")}
+        />
       )}
       {modal === "log" && <AccessLogModal onClose={() => setModal(null)} />}
 

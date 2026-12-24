@@ -90,6 +90,19 @@ export function useVault() {
     log('unlock');
   }, [config, log]);
 
+  /** Reautenticación para acciones sensibles estando desbloqueada: exige la frase de nuevo (sin cambiar el estado). */
+  const verifyPhrase = useCallback(async (phrase) => {
+    guardRate();
+    try {
+      await V.unlockWithPhrase(config, phrase);
+    } catch (e) {
+      registerFail();
+      log('unlock_failed');
+      throw e;
+    }
+    fails.current = { count: 0, until: 0 };
+  }, [config, log]);
+
   const saveConfig = async (fields) => {
     const { data, error: err } = await supabase.from('vault_config')
       .update({ ...fields, updated_at: new Date().toISOString(), updated_by: user?.id ?? null })
@@ -154,7 +167,7 @@ export function useVault() {
 
   return {
     status, config, error, reload: load,
-    unlock, lock, setup, changePhrase, recover, regenerateRecovery,
+    unlock, verifyPhrase, lock, setup, changePhrase, recover, regenerateRecovery,
     encrypt, decrypt, encryptFile, decryptFile, log,
   };
 }

@@ -118,7 +118,7 @@ export function SetupModal({ onSetup, onClose, onFinished }) {
 }
 
 // ── Desbloqueo ───────────────────────────────────────────────────────
-export function UnlockModal({ onUnlock, onClose, onForgot }) {
+export function UnlockModal({ onUnlock, onClose, onForgot, title = 'Desbloquear bóveda', submitLabel = 'Desbloquear', note }) {
   const [phrase, setPhrase] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -132,15 +132,16 @@ export function UnlockModal({ onUnlock, onClose, onForgot }) {
   };
 
   return (
-    <Shell title="Desbloquear bóveda" icon={Unlock} onClose={onClose}>
+    <Shell title={title} icon={Unlock} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
+        {note && <p className="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">{note}</p>}
         <Field label="Frase maestra" type="password" value={phrase} onChange={(e) => setPhrase(e.target.value)} autoFocus />
         <ErrorLine msg={err} />
         <div className="flex items-center justify-between pt-2 border-t border-white/10">
           <button type="button" onClick={onForgot} className="text-xs text-sky-400 hover:underline">Olvidé mi frase</button>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} className="btn-secondary text-sm">Cancelar</button>
-            <button type="submit" disabled={busy || !phrase} className="btn-primary text-sm">{busy ? 'Verificando…' : 'Desbloquear'}</button>
+            <button type="submit" disabled={busy || !phrase} className="btn-primary text-sm">{busy ? 'Verificando…' : submitLabel}</button>
           </div>
         </div>
       </form>
